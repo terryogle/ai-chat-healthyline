@@ -22,6 +22,12 @@ export interface ChatOptions {
     loadPreviousSession?: boolean;
     showTooltip?: boolean;
     tooltipText?: string;
+    /**
+     * A reply that arrives while the chat window is closed is announced next to the
+     * launcher: a number on the round button and a bubble with the first lines of the
+     * reply. Set to false to keep only the number (no bubble). Default: true.
+     */
+    showMessagePreview?: boolean;
     theme?: {
         primaryColor?: string;
         secondaryColor?: string;
@@ -51,7 +57,19 @@ export interface ChatOptions {
     showMyOrders?: boolean;
     /** Set to false to switch the Deals tab off completely. Default: true. */
     showDeals?: boolean;
-    /** Google Sheet with the deals: full URL or just the sheet ID. */
+    /**
+     * Built-in December boxes (`src/data/boxes.ts`): they join the Deals block on
+     * their start day. Set to false to switch them off. Default: true.
+     */
+    showBoxes?: boolean;
+    /** Name of the boxes in the launcher line, the banner and the Home block. Default: "Special Boxes". */
+    boxesTitle?: string;
+    /** Label of the tab while only the boxes are live. Default: "Boxes". */
+    boxesTabLabel?: string;
+    /**
+     * Google Sheet with the deals: full URL or just the sheet ID. Default: none.
+     * Without it the widget reads no sheet and shows only the built-in boxes.
+     */
     dealsSheetUrl?: string;
     /** Same as `dealsSheetUrl` (kept for readability when only the ID is passed). */
     dealsSheetId?: string;
@@ -66,6 +84,7 @@ export interface ChatOptions {
     /**
      * Seconds between two automatic slides of the Home slider (minimum 2). Default: 4; 0 turns it off.
      * It stops for good once the visitor presses an arrow or a dot, or swipes the cards sideways.
+     * A box stays one second longer for every line of its "What's included" list.
      */
     dealsAutoSlideSeconds?: number;
     /** IANA time zone of the sale. Default: "America/New_York". */

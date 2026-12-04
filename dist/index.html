@@ -247,9 +247,66 @@
       border-left-color: #7b1f25;
       color: #5b171c;
     }
+    /* The cards are folded: only the title line is shown until it is clicked */
+    details.test-card {
+      padding: 0;
+      margin-bottom: 12px;
+    }
+    details.test-card > summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      padding: 12px 44px 12px 20px;
+      position: relative;
+      border-radius: 12px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    details.test-card > summary::-webkit-details-marker {
+      display: none;
+    }
+    details.test-card > summary:hover {
+      background: #f8fafc;
+    }
+    details.test-card > summary:focus-visible {
+      outline: 2px solid #2563eb;
+      outline-offset: 2px;
+    }
+    details.test-card > summary h2 {
+      margin: 0;
+      flex-wrap: wrap;
+      line-height: 20px;
+    }
+    details.test-card > summary::after {
+      content: '';
+      position: absolute;
+      right: 20px;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      margin-top: -7px;
+      border-right: 2px solid #64748b;
+      border-bottom: 2px solid #64748b;
+      transform: rotate(45deg);
+      transition: transform 0.15s;
+    }
+    details.test-card[open] > summary::after {
+      margin-top: -2px;
+      transform: rotate(225deg);
+    }
+    details.test-card > .test-card-body {
+      padding: 0 20px 20px;
+    }
+    .card-note {
+      font-size: 12px;
+      color: #64748b;
+    }
   </style>
-  <script type="module" crossorigin src="/assets/index-DIwlwsL8.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-Bm3vIFSx.css">
+  <script type="module" crossorigin src="/assets/index-D6MvuRcZ.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-B0TRWRxY.css">
 </head>
 <body>
   <!-- Top Trust & Beta Announcement Bar -->
@@ -286,8 +343,10 @@
     <h1>TourTools & HealthyLine AI Chat Widget</h1>
     <p class="sub">Тестовая среда для проверки функций чата и RAG Action</p>
     
-    <div class="test-card">
-      <h2>🚀 Быстрый тест: <span class="badge">[ACTION:customer_auth]</span></h2>
+    <!-- Both cards are folded by default (a click on the title opens one); see the script under them -->
+    <details class="test-card" data-card="auth">
+      <summary><h2>🚀 Быстрый тест: <span class="badge">[ACTION:customer_auth]</span></h2></summary>
+      <div class="test-card-body">
       <p style="font-size: 14px; color: #475569; margin: 6px 0;">
         Нажмите кнопку ниже, чтобы мгновенно симулировать RAG-ответ с вызовом действия авторизации аккаунта клиента:
       </p>
@@ -307,26 +366,36 @@
       <div class="info-box">
         <strong>Что произойдет:</strong> В чат добавится сообщение от AI: <em>«To continue, please verify your account.»</em>. Тег <code>[ACTION:customer_auth]</code> будет скрыт, и прямо в диалоге откроется форма ввода Email и OTP кода.
       </div>
-    </div>
+      </div>
+    </details>
     
-    <div class="test-card">
-      <h2>🏷️ Вкладка Deals: <span class="badge">Google Sheet → виджет</span></h2>
+    <details class="test-card" data-card="deals">
+      <summary>
+        <h2>🎁 Боксы и вкладка Deals: <span class="badge">Special Boxes</span></h2>
+        <span class="card-note" id="dealsShortStatus"></span>
+      </summary>
+      <div class="test-card-body">
       <p style="font-size: 14px; color: #475569; margin: 6px 0; line-height: 1.5;">
-        Все акции читаются напрямую из Google-таблицы: одна строка — одна акция, каждая ячейка показывается как есть.
-        Строка появляется в виджете в день из колонки <code>Date</code> в <span id="dealsLaunchInfo">9:00 по Нью-Йорку</span>
-        и остаётся до конца месяца; строка без даты не показывается.
+        <strong>Акции из Google-таблицы отключены</strong> (с версии 1.3.2): виджет таблицу не читает, запросов к Google не делает
+        и старые акции в браузере посетителя не хранит. Показываются только боксы. Время запуска —
+        <span id="dealsLaunchInfo">9:00 по Нью-Йорку</span>.
       </p>
       <p style="font-size: 13px; color: #475569; margin: 6px 0; line-height: 1.6;">
-        <code>Image</code> — картинка · <code>Frontend</code> — ссылка кнопки View Deal · <code>Bundle name</code> — заголовок ·
-        <code>Short line</code> — описание · <code>Bundle regular total</code> — зачёркнутая цена ·
-        <code>Bundle sale price</code> — цена. Объединённая ячейка относится ко всем строкам, которые она покрывает.
+        Чтобы снова показывать акции из таблицы, в настройки виджета добавляется одна строка:
+        <code>dealsSheetId: 'ID таблицы'</code>. Правила таблицы (колонки, даты) описаны в README, раздел «Deals Tab».
+      </p>
+      <p style="font-size: 13px; color: #475569; margin: 6px 0; line-height: 1.6;">
+        <strong>Боксы (декабрь)</strong> встроены в сам виджет: пять боксов появляются
+        4 декабря в 9:00 по Нью-Йорку и показываются по 31 декабря в том же блоке под названием
+        <code>Special Boxes</code> (вкладка <code>Boxes</code>, значок подарка). Порядок — от самого дорогого к самому дешёвому.
+        У каждого бокса свой цвет, а внутри его рамки — список «What’s included». Названия, ссылки, цвета и состав боксов — в файле <code>src/data/boxes.ts</code>.
       </p>
       <p style="font-size: 14px; color: #475569; margin: 6px 0; line-height: 1.5;">
         Здесь можно посмотреть, как виджет будет выглядеть в любой день:
       </p>
 
       <div class="deals-test-controls">
-        <label for="dealsDaySelect">День из таблицы:</label>
+        <label for="dealsDaySelect">День:</label>
         <select id="dealsDaySelect">
           <option value="">загрузка…</option>
         </select>
@@ -337,17 +406,58 @@
       <div class="deals-test-controls">
         <button id="dealsRealTimeBtn" class="secondary-btn">Вернуть реальное время</button>
         <button id="dealsReloadBtn" class="secondary-btn">Перечитать таблицу сейчас</button>
+        <button id="dealsTooltipResetBtn" class="secondary-btn">Показать подсказку снова</button>
       </div>
-
-      <div class="info-box" id="dealsStatusBox">Загружаю таблицу…</div>
-      <div class="info-box is-preview" id="dealsClickBox" style="display: none;"></div>
-      <p style="font-size: 13px; color: #64748b; margin: 12px 0 0; line-height: 1.5;">
-        Таблица на этой странице перечитывается сама каждые 30 секунд: измените ячейку в Google-таблице — и виджет обновится без перезагрузки.
+      <p style="font-size: 13px; color: #64748b; margin: 8px 0 0; line-height: 1.5;">
+        Крестик на подсказке у кнопки чата запоминается: на других страницах остаётся только круглая кнопка, пока не выйдут
+        новые акции (но не дольше суток). «Показать подсказку снова» сбрасывает это в этом браузере.
       </p>
-    </div>
+      <p style="font-size: 13px; color: #64748b; margin: 8px 0 0; line-height: 1.5;">
+        <strong>Новое сообщение при закрытом чате.</strong> Напишите в чат сообщение со словом <code>slow</code>
+        (например, <code>slow test</code>) и сразу закройте окно чата. На этой тестовой странице такой ответ приходит
+        через 6 секунд: на круглой кнопке появится красная цифра, а рядом — начало ответа. Нажмите на него, и чат
+        откроется на вкладке Messages. Если вместо ожидания перезагрузить страницу (как будто посетитель ушёл на
+        другую страницу сайта), новая страница сама найдёт этот ответ и покажет ту же цифру.
+      </p>
+
+      <div class="info-box" id="dealsStatusBox">Загрузка…</div>
+      <div class="info-box is-preview" id="dealsClickBox" style="display: none;"></div>
+      </div>
+    </details>
 
     <div id="tt-chat-n8n"></div>
   </div>
+
+  <script>
+    // Test page only: the cards are folded so that they do not cover the page.
+    // A card that was opened stays open after a reload (remembered in this browser).
+    (function () {
+      var KEY = 'tt-dev-cards-open';
+      var cards = document.querySelectorAll('details.test-card[data-card]');
+      var open = [];
+      try {
+        open = JSON.parse(window.localStorage.getItem(KEY) || '[]');
+      } catch (e) {
+        open = [];
+      }
+      if (!Array.isArray(open)) open = [];
+      function remember() {
+        var list = [];
+        for (var k = 0; k < cards.length; k++) {
+          if (cards[k].open) list.push(cards[k].getAttribute('data-card'));
+        }
+        try {
+          window.localStorage.setItem(KEY, JSON.stringify(list));
+        } catch (e) {
+          /* no storage in this browser: the cards are simply folded on every load */
+        }
+      }
+      for (var i = 0; i < cards.length; i++) {
+        if (open.indexOf(cards[i].getAttribute('data-card')) !== -1) cards[i].open = true;
+        cards[i].addEventListener('toggle', remember);
+      }
+    })();
+  </script>
 
 </body>
 </html>

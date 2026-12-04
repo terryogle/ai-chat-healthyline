@@ -14,11 +14,19 @@ export interface Deal {
     link: string;
     regularPrice: string;
     salePrice: string;
+    /** Set on items that are built into the widget instead of being sheet rows (see `src/data/boxes.ts`). */
+    kind?: 'box';
+    /** Own last day (ISO `YYYY-MM-DD`); without it the deal stays through the end of its month. */
+    endDate?: string;
+    /** What is in the box, one item per line: shown inside the card as "What's included". */
+    includes?: string[];
+    /** Own colour of the card, `#rrggbb` (the boxes); missing = the usual white card. */
+    color?: string;
 }
 export interface DealsGroup {
     /** Launch day, ISO `YYYY-MM-DD`. */
     date: string;
-    /** Short label, e.g. `Nov 18`. */
+    /** Short label, e.g. `Nov 18`; the built-in boxes are a group of their own that carries their name. */
     label: string;
     deals: Deal[];
 }

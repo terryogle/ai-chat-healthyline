@@ -1,8 +1,14 @@
 import { ChatOptions } from '../types';
 import { Deal, DealsGroup, WallClock } from '../utils/deals';
 
-/** Google Sheet that feeds the Deals tab unless `dealsSheetUrl` overrides it. */
-export declare const DEFAULT_DEALS_SHEET_ID = "1S7ZNbLW8duM0KpBaHhW6S3uhAqTK2FRGemZeDBYhiLs";
+/**
+ * Google Sheet that feeds the Deals tab unless `dealsSheetUrl` / `dealsSheetId`
+ * names one. Empty since v1.3.2: the widget reads no sheet. It sends no request
+ * to Google and keeps no copy of a sheet in the browser; only the built-in boxes
+ * are shown. To show deals from a sheet again, put its ID here (and rebuild) or
+ * pass `dealsSheetId` in the options of the site snippet.
+ */
+export declare const DEFAULT_DEALS_SHEET_ID = "";
 export declare const DEFAULT_DEALS_TIME_ZONE = "America/New_York";
 export declare const DEFAULT_DEALS_LAUNCH_TIME = "09:00";
 export declare const DEFAULT_DEALS_TITLE = "Holiday Sale";
@@ -19,13 +25,28 @@ export declare const DEALS_PREVIEW_PARAM = "hl_deals_date";
  * Must equal `--tt-chat-deals-styles` in `src/style.scss`. Change both together
  * whenever the Deals markup or its styles change.
  */
-export declare const DEALS_STYLES_MARK = "3";
+export declare const DEALS_STYLES_MARK = "5";
 export type DealsStatus = 'idle' | 'loading' | 'ready' | 'error';
 /**
  * Reloads the sheet. Without `force` the call is skipped when the data was
  * requested a few seconds ago.
  */
 export declare function refreshDeals(force?: boolean): Promise<void>;
+/**
+ * On the store itself: re-reads title, price and first picture of every box
+ * from its product page, so the widget follows what is changed there.
+ * A box whose page is gone (404) is no longer shown. When the store cannot be
+ * asked (other site, no network, error page) the built-in copy stays.
+ */
+export declare function refreshBoxes(force?: boolean): Promise<void>;
+/** Everything the block shows: the sheet and, on the store, the boxes. */
+declare function refreshAll(force?: boolean): Promise<void>;
+/**
+ * True once the loaded stylesheet carries the mark of this script's styles.
+ * Also used by the launcher before it shows something an older cached
+ * `widget.css` has no styles for (the number and the bubble of a new reply).
+ */
+export declare function checkStyles(): boolean;
 export declare function stopDeals(): void;
 /** Called once by the chat plugin when the widget is created. */
 export declare function startDeals(options: ChatOptions): void;
@@ -35,7 +56,7 @@ export declare function startDeals(options: ChatOptions): void;
  * real clock. Returns false when the value could not be understood.
  */
 export declare function setDealsPreviewDate(value: string | null | undefined): boolean;
-/** Remembers that the visitor has seen the latest drop (hides the launcher dot). */
+/** Remembers that the visitor has seen the latest drop and the boxes (hides the launcher dot). */
 declare function markSeen(): void;
 export interface DealsSnapshot {
     enabled: boolean;
@@ -51,12 +72,25 @@ export interface DealsSnapshot {
     mergedBlocks: number | null;
     /** False while the loaded stylesheet has no Deals styles: nothing is shown then. */
     stylesReady: boolean;
-    /** Rows read from the sheet / rows that are live at `clock`. */
+    /** Rows read from the sheet / items that are live at `clock` (sheet rows and boxes). */
     totalDeals: number;
     liveDeals: number;
+    /** Built-in boxes that are switched on (0 when `showBoxes` is false). */
+    boxes: number;
+    /** Boxes that are shown at `clock`. */
+    liveBoxes: number;
+    /** Only boxes are live at `clock`: the block is named after them. */
+    boxesOnly: boolean;
+    /** First and last day of the boxes (ISO). */
+    boxesStart: string;
+    boxesEnd: string;
+    /** Name of the boxes and label of their tab. */
+    boxesTitle: string;
+    boxesTabLabel: string;
+    /** Sheet deals launched in the latest daily drop (the boxes are not counted). */
     newToday: number;
     endLabel: string;
-    /** Every launch day found in the sheet with its number of deals. */
+    /** Every launch day (sheet rows and the start day of the boxes) with its number of items. */
     days: Array<{
         date: string;
         label: string;
@@ -71,18 +105,25 @@ export declare function useDeals(): {
     status: import('vue').Ref<DealsStatus, DealsStatus>;
     title: import('vue').ComputedRef<string>;
     tabLabel: import('vue').ComputedRef<string>;
+    /** Only the built-in boxes are live: title, tab label and icon are theirs. */
+    boxesOnly: import('vue').ComputedRef<boolean>;
+    /** "deal" / "deals", or "box" / "boxes" while only the boxes are live. */
+    noun: import('vue').ComputedRef<{
+        one: string;
+        many: string;
+    }>;
     /** At least one deal is live right now. */
     hasDeals: import('vue').ComputedRef<boolean>;
     /** Live deals grouped by launch day, newest first. */
     groups: import('vue').ComputedRef<DealsGroup[]>;
     /** Deals from the latest drop, or from the most recent day that had one. */
     featuredDeals: import('vue').ComputedRef<Deal[]>;
-    /** Number of deals launched in the latest daily drop. */
+    /** Number of sheet deals launched in the latest daily drop (the boxes are not counted). */
     newTodayCount: import('vue').ComputedRef<number>;
     endLabel: import('vue').ComputedRef<string>;
     hasUnseen: import('vue').ComputedRef<boolean>;
     isPreview: import('vue').ComputedRef<boolean>;
     markSeen: typeof markSeen;
-    refresh: typeof refreshDeals;
+    refresh: typeof refreshAll;
 };
 export {};

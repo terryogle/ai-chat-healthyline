@@ -1,6 +1,8 @@
 import { ChatOptions, LoadPreviousSessionResponse, SendMessageResponse, CatalogResponse, OtpResponse, LivePollResponse } from '../types';
 
 export declare const LOCAL_STORAGE_SESSION_KEY = "tt-chat-n8n-session-id";
+/** True for an answer that did not come from a server (see `mockLocalWebhook`). */
+export declare function isMockAnswer(answer: unknown): boolean;
 /**
  * Funzione per caricare la sessione precedente
  */
