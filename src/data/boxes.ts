@@ -15,7 +15,7 @@
  * The contents (`includes`) are written by hand: the "What's inside" list of
  * each box as the store sent it on December 4, 2026, without the prices. A
  * second line of an item (such as "Random styles") stands in brackets after
- * its name.
+ * its name. The White Box carries the item names of its product page.
  *
  * On the store itself the widget re-reads title, price and picture from the
  * product page, so a later change there shows up without rebuilding the
@@ -24,12 +24,14 @@
  *
  * Every box has its own colour (`color`): its card on the Home screen and its
  * block in the tab are filled with it, so that the offers are told apart
- * at a glance. On a dark colour the texts are white; on a light one (white,
- * cream ...) they stay dark, so that they can be read.
+ * at a glance. On a dark colour the texts are white; on a light one (the White
+ * Box) they stay dark, because white on white cannot be read.
  *
- * Order on screen: the most expensive box first, the cheapest last. The widget
- * sorts the boxes by the price it shows (so the order also follows a price that
- * was changed in the store); boxes with the same price keep the order of this file.
+ * Order on screen: exactly the order of the list below: Silver, White, Green,
+ * Red, Orange, Gold (the order the store asked for on December 5, 2026). The
+ * widget does not sort the boxes: a price that is changed in the store changes
+ * the price on the card, not the place of the box. To change the order, move
+ * the entries of the list and rebuild.
  */
 export interface PromoBox {
   /** Last part of the product page address: `/products/<handle>`. */
@@ -66,24 +68,8 @@ export const BOXES_START_DATE = '2026-12-04';
 /** Last day, ISO `YYYY-MM-DD`, inclusive. */
 export const BOXES_END_DATE = '2026-12-31';
 
-/** The boxes, the most expensive first (see "Order on screen" above). */
+/** The boxes, in the order they are shown (see "Order on screen" above). */
 export const BOXES: PromoBox[] = [
-  {
-    handle: 'gold-box',
-    link: 'https://healthyline.com/products/gold-box',
-    title: 'The Gold Box – The Ultimate Wellness Collection',
-    image: 'https://cdn.shopify.com/s/files/1/0639/6172/7028/files/hl-gift-box-gold.webp?v=1796354714',
-    price: '$3,300.00',
-    regularPrice: '$4,300.00',
-    color: '#8f6c26',
-    includes: [
-      'Jet Mat Pro Plus (74 x 28 in, our largest) × 2',
-      'Jet Pillow',
-      'Jet Mat (20 x 20 in, compact)',
-      'ION50 Negative Ion Generator',
-      'Energy Bracelet × 2 (1 steel + 1 silicone, random styles)',
-    ],
-  },
   {
     handle: 'silver-box',
     link: 'https://healthyline.com/products/silver-box',
@@ -101,16 +87,35 @@ export const BOXES: PromoBox[] = [
     ],
   },
   {
-    handle: 'the-orange-box',
-    link: 'https://healthyline.com/products/the-orange-box',
-    title: 'The Orange Box - For Those Who Know PEMF',
-    image: 'https://cdn.shopify.com/s/files/1/0639/6172/7028/files/The_orange_box_1000x1000_f620b8f4-7246-43ef-8693-800cd9ed42e5.webp?v=1796353570',
-    price: '$1,300.00',
-    regularPrice: '$1,750.00',
-    color: '#c05010',
+    handle: 'white-box',
+    link: 'https://healthyline.com/products/white-box',
+    title: 'The White Box – A Little Wellness for Everyone',
+    image: 'https://cdn.shopify.com/s/files/1/0639/6172/7028/files/hl-gift-box-white.webp?v=1796353669',
+    price: '$500.00',
+    regularPrice: '$900.00',
+    color: '#ffffff',
     includes: [
-      'Platinum PEMF Chair Mat (40 x 18 in)',
-      'Portable Heated Gemstone Pad – Hand',
+      'Amethyst Far Infrared Heating Pad 18" x 18" (formerly TAO 18" x 18")',
+      'MESH JT Mat 32" x 20"',
+      'Negative Ion Generator',
+      'Tourmaline Magnetic Energy Cotton Comforter – Full',
+      'Portable Heated Gemstone Pad – Belt',
+      '2 Energy Bracelets: 1 steel, 1 silicone (random style/color)',
+    ],
+  },
+  {
+    handle: 'green-box',
+    link: 'https://healthyline.com/products/green-box',
+    title: 'The Green Box – Something for Everyone',
+    image: 'https://cdn.shopify.com/s/files/1/0639/6172/7028/files/hl-gift-box-green.webp?v=1796355832',
+    price: '$850.00',
+    regularPrice: '$1,460.00',
+    color: '#1f6b4a',
+    includes: [
+      'TAJ Mat (20 x 20 in)',
+      'TAJ Mat (32 x 20 in)',
+      'Portable Heated Gemstone Pad – Shoulder',
+      'Magnetic Energy Cotton Comforter, Full (lightweight)',
       'ION50 Negative Ion Generator',
       'Energy Bracelet × 2 (1 steel + 1 silicone, random styles)',
     ],
@@ -131,18 +136,32 @@ export const BOXES: PromoBox[] = [
     ],
   },
   {
-    handle: 'green-box',
-    link: 'https://healthyline.com/products/green-box',
-    title: 'The Green Box – Something for Everyone',
-    image: 'https://cdn.shopify.com/s/files/1/0639/6172/7028/files/hl-gift-box-green.webp?v=1796355832',
-    price: '$850.00',
-    regularPrice: '$1,460.00',
-    color: '#1f6b4a',
+    handle: 'the-orange-box',
+    link: 'https://healthyline.com/products/the-orange-box',
+    title: 'The Orange Box - For Those Who Know PEMF',
+    image: 'https://cdn.shopify.com/s/files/1/0639/6172/7028/files/The_orange_box_1000x1000_f620b8f4-7246-43ef-8693-800cd9ed42e5.webp?v=1796353570',
+    price: '$1,300.00',
+    regularPrice: '$1,750.00',
+    color: '#c05010',
     includes: [
-      'TAJ Mat (20 x 20 in)',
-      'TAJ Mat (32 x 20 in)',
-      'Portable Heated Gemstone Pad – Shoulder',
-      'Magnetic Energy Cotton Comforter, Full (lightweight)',
+      'Platinum PEMF Chair Mat (40 x 18 in)',
+      'Portable Heated Gemstone Pad – Hand',
+      'ION50 Negative Ion Generator',
+      'Energy Bracelet × 2 (1 steel + 1 silicone, random styles)',
+    ],
+  },
+  {
+    handle: 'gold-box',
+    link: 'https://healthyline.com/products/gold-box',
+    title: 'The Gold Box – The Ultimate Wellness Collection',
+    image: 'https://cdn.shopify.com/s/files/1/0639/6172/7028/files/hl-gift-box-gold.webp?v=1796354714',
+    price: '$3,300.00',
+    regularPrice: '$4,300.00',
+    color: '#8f6c26',
+    includes: [
+      'Jet Mat Pro Plus (74 x 28 in, our largest) × 2',
+      'Jet Pillow',
+      'Jet Mat (20 x 20 in, compact)',
       'ION50 Negative Ion Generator',
       'Energy Bracelet × 2 (1 steel + 1 silicone, random styles)',
     ],

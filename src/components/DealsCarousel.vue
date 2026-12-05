@@ -8,7 +8,7 @@ let visitorTookOver = false;
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useDeals } from '../composables/useDeals';
 import { useOptions } from '../composables/useOptions';
-import { hasDiscount, mainPrice } from '../utils/deals';
+import { hasDiscount, mainPrice, viewLabel } from '../utils/deals';
 import type { Deal } from '../utils/deals';
 import { colorTone } from '../utils/boxes';
 import DealImage from './DealImage.vue';
@@ -94,11 +94,6 @@ const totalDeals = computed(() => groups.value.reduce((sum, group) => sum + grou
 const showAllLabel = computed(() =>
   totalDeals.value > featuredDeals.value.length ? `Show more ${noun.value.many}` : `View all ${noun.value.many}`,
 );
-
-/** Text of the link on a card: a box is called a box. */
-function viewLabel(deal: Deal): string {
-  return deal.kind === 'box' ? 'View Box' : 'View Deal';
-}
 
 function priceLabel(deal: Deal): string {
   const price = mainPrice(deal);
@@ -616,7 +611,7 @@ $deal-accent-dark: #641920;
   }
 
   /* A dark colour: the texts are white and the button is white with the colour
-     of the box. (A light colour keeps the usual dark texts.) */
+     of the box. (A light colour, like the White Box, keeps the usual dark texts.) */
   .tt-deal-card.has-color.is-dark {
     background-image: linear-gradient(160deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.16) 100%);
     background-origin: border-box;

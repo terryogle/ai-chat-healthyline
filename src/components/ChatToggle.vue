@@ -151,7 +151,7 @@ watch(
 // Sale line at the top of the tooltip, e.g. "Holiday Sale · 3 new deals today".
 // It is built from what is live and disappears when nothing is.
 // While only the built-in boxes are live, the line says how many there are and
-// their name, next to the icon of a present: "5 Special Boxes". Nothing about
+// their name, next to the icon of a present: "6 Special Boxes". Nothing about
 // them is counted as "new today".
 const boxesOnly = computed(() => deals.boxesOnly.value);
 /** The boxes that are live right now (0 while the line is the one of the deals). */

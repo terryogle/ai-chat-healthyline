@@ -16,7 +16,7 @@
 import { computed, ref } from 'vue';
 import type { ChatOptions } from '../types';
 import { BOXES, BOXES_END_DATE, BOXES_START_DATE, BOXES_TAB_LABEL, BOXES_TITLE } from '../data/boxes';
-import { boxToDeal, fetchStoreBox, isOnStore, isStoreBox, productHandle, sortByPrice } from '../utils/boxes';
+import { boxToDeal, fetchStoreBox, isOnStore, isStoreBox, productHandle } from '../utils/boxes';
 import type { StoreBoxState } from '../utils/boxes';
 import {
   extractSheetGid,
@@ -58,6 +58,11 @@ export const DEALS_PREVIEW_PARAM = 'hl_deals_date';
  *
  * Must equal `--tt-chat-deals-styles` in `src/style.scss`. Change both together
  * whenever the Deals markup or its styles change.
+ *
+ * An addition that stays out of sight without its styles needs no new mark: the
+ * button of a box in the tab (v1.3.3) carries `hidden` and is shown by the
+ * stylesheet that draws it, so the boxes stay on screen next to the stylesheet
+ * of v1.3.2 as well.
  */
 export const DEALS_STYLES_MARK = '5';
 const DEALS_STYLES_PROPERTY = '--tt-chat-deals-styles';
@@ -175,11 +180,12 @@ function isBox(deal: Deal): boolean {
 
 /**
  * The built-in boxes as items of the block: they launch on their start day and
- * stay through their last day. The most expensive box comes first.
+ * stay through their last day. They keep the order of `BOXES` in
+ * src/data/boxes.ts: the widget does not sort them.
  */
 const boxDeals = computed<Deal[]>(() =>
   config.value.boxes
-    ? sortByPrice(BOXES.map((box) => boxToDeal(box, storeBoxes.value[box.handle], BOXES_START_DATE, BOXES_END_DATE)))
+    ? BOXES.map((box) => boxToDeal(box, storeBoxes.value[box.handle], BOXES_START_DATE, BOXES_END_DATE))
     : [],
 );
 

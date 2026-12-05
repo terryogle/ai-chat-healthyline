@@ -50,28 +50,6 @@ export function formatUsd(cents: number): string {
   return `$${dollars}.${rest < 10 ? '0' : ''}${rest}`;
 }
 
-/** "$1,050.00" -> 105000 (cents); -1 when the text holds no price. */
-export function priceCents(text: unknown): number {
-  const match: RegExpExecArray | null = /(\d[\d,]*)(?:\.(\d{1,2}))?/.exec(typeof text === 'string' ? text : '');
-  if (!match) return -1;
-  const dollars: number = Number(match[1].replace(/,/g, ''));
-  if (!Number.isFinite(dollars)) return -1;
-  const cents: number = match[2] ? Number(match[2].length === 1 ? `${match[2]}0` : match[2]) : 0;
-  return dollars * 100 + cents;
-}
-
-/**
- * The boxes in the order they are shown: the most expensive first, by the price
- * that is on screen (the store's price when it is known). Boxes with the same
- * price keep their order; a box whose price cannot be read comes last.
- */
-export function sortByPrice(deals: readonly Deal[]): Deal[] {
-  return deals
-    .map((deal: Deal, index: number) => ({ deal, index, cents: priceCents(deal.salePrice) }))
-    .sort((a, b): number => b.cents - a.cents || a.index - b.index)
-    .map((entry): Deal => entry.deal);
-}
-
 /** `https://healthyline.com/products/gold-box?variant=1` -> `gold-box`; '' when the link is not a product page. */
 export function productHandle(url: string): string {
   const match: RegExpMatchArray | null = String(url || '').match(/^https?:\/\/[^/?#]+(?:\/[^?#]*)?\/products\/([^/?#]+)/i);

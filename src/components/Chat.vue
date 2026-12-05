@@ -669,7 +669,7 @@ watch(() => deals.hasUnseen.value, (unseen) => {
       <button 
         v-if="showDeals"
         class="nav-tab-btn nav-deals-btn"
-        :class="{ active: activeTab === 'deals' }"
+        :class="{ active: activeTab === 'deals', 'is-promo': boxesOnly && activeTab !== 'deals' }"
         @click="switchTab('deals')"
         :title="dealsTabLabel"
       >
@@ -2043,6 +2043,42 @@ watch(() => deals.hasUnseen.value, (unseen) => {
         color: #7b1f25;
       }
     }
+
+    /* The tab of the boxes while another tab is open: it stands out, so that
+       the offer is not missed: the sale colour on a soft tint that slowly
+       breathes. Only colours change, so the five tabs fit as before. */
+    &.nav-deals-btn.is-promo {
+      color: #7b1f25;
+
+      &::before {
+        content: '';
+        position: absolute;
+        top: 6px;
+        right: 1px;
+        bottom: 6px;
+        left: 1px;
+        z-index: -1;
+        border-radius: 9px;
+        background-color: rgba(123, 31, 37, 0.1);
+        animation: tt-chat-promo-tab 2.4s ease-in-out infinite;
+      }
+
+      .nav-icon-box,
+      span {
+        color: #7b1f25;
+        font-weight: 600;
+      }
+
+      &:hover {
+        color: #641920;
+        background: transparent;
+
+        &::before {
+          background-color: rgba(123, 31, 37, 0.2);
+          animation: none;
+        }
+      }
+    }
   }
 
   /* Five tabs: each one is sized by its label so that all of them fit
@@ -2061,6 +2097,24 @@ watch(() => deals.hasUnseen.value, (unseen) => {
       gap: 3px;
       padding: 10px 2px;
     }
+  }
+}
+
+@keyframes tt-chat-promo-tab {
+  0%,
+  100% {
+    background-color: rgba(123, 31, 37, 0.07);
+  }
+
+  50% {
+    background-color: rgba(123, 31, 37, 0.2);
+  }
+}
+
+/* less motion asked in the system: the tint stays, it does not breathe */
+@media (prefers-reduced-motion: reduce) {
+  .tt-chat-top-nav .nav-tab-btn.nav-deals-btn.is-promo::before {
+    animation: none;
   }
 }
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useDeals } from '../composables/useDeals';
+import { viewLabel } from '../utils/deals';
 import type { Deal } from '../utils/deals';
 import { colorTone } from '../utils/boxes';
 import DealIncludes from './DealIncludes.vue';
@@ -11,7 +12,8 @@ import DealRow from './DealRow.vue';
  *
  * The built-in boxes are a group of their own. The row of a box and the list
  * of what is included in it stand in one frame, so that they read as one
- * block, and the whole block opens the product page. The block of a box is
+ * block, and the whole block opens the product page. Under the list stands
+ * the button "View Box", as on the Home card. The block of a box is
  * filled with the colour of that box. While only the boxes are live they are
  * listed without a heading: the tab itself carries their name.
  */
@@ -48,6 +50,20 @@ function itemStyle(deal: Deal): Record<string, string> | undefined {
           >
             <DealRow :deal="deal" />
             <DealIncludes class="tt-deal-row-includes" :name="deal.name" :items="includedItems(deal)" />
+            <!-- The button of the box, under its list. The link of the row covers the
+                 whole block, this button included, so the button is only drawn: the
+                 block stays one link and one stop for the keyboard. It carries
+                 `hidden` and is shown by the stylesheet that draws it: next to an
+                 older widget.css (a separate cache) it stays hidden instead of
+                 standing there as bare words. -->
+            <span v-if="deal.link" class="tt-deal-row-cta" aria-hidden="true" hidden>
+              <span>{{ viewLabel(deal) }}</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                <polyline points="15 3 21 3 21 9" />
+                <line x1="10" y1="14" x2="21" y2="3" />
+              </svg>
+            </span>
           </div>
 
           <!-- a deal of the sheet: the row alone -->
@@ -224,6 +240,37 @@ $deal-accent-dark: #641920;
       padding: 10px 2px 11px;
       border-top: 1px solid #e8ecf1;
     }
+
+    /* the button of the box: under the list, as wide as the line above the list
+       (the look of the button on the Home card). It lies under the link of the
+       row (see ::after above): a click on it opens the box, like a click
+       anywhere else in the block.
+       `!important`: the element carries the attribute `hidden` (see the
+       template) and only this rule shows it. */
+    .tt-deal-row-cta {
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin: 0 11px 10px 8px;
+      padding: 8px 14px;
+      background: $deal-accent;
+      border-radius: 11px;
+      box-sizing: border-box;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.3;
+      transition: background 0.15s ease;
+
+      svg {
+        flex-shrink: 0;
+      }
+    }
+
+    &.is-link:hover .tt-deal-row-cta {
+      background: $deal-accent-dark;
+    }
   }
 
   /* A box in its own colour (`color` in src/data/boxes.ts): the whole block is
@@ -257,6 +304,16 @@ $deal-accent-dark: #641920;
 
     .tt-deal-row-includes {
       border-top-color: rgba(255, 255, 255, 0.3);
+    }
+
+    /* the button: white, with the colour of the box (as on the Home card) */
+    .tt-deal-row-cta {
+      background: #ffffff;
+      color: var(--tt-box-color, #7b1f25);
+    }
+
+    &.is-link:hover .tt-deal-row-cta {
+      background: rgba(255, 255, 255, 0.9);
     }
 
     .tt-deal-includes-title,

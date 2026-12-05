@@ -581,6 +581,11 @@ export function mainPrice(deal: Deal): string {
   return deal.salePrice || deal.regularPrice;
 }
 
+/** Text of the link to an item: a box is called a box. */
+export function viewLabel(deal: Deal): string {
+  return deal.kind === 'box' ? 'View Box' : 'View Deal';
+}
+
 /** Both addresses of the Shopify CDN: `<store>/cdn/shop/...` and `cdn.shopify.com/s/files/...`. */
 const SHOPIFY_CDN_IMAGE = /\/cdn\/shop\/|^https?:\/\/cdn\.shopify\.com\/s\/files\//i;
 
