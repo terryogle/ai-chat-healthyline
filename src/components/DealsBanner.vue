@@ -8,8 +8,14 @@ import BoxIcon from './BoxIcon.vue';
  * The title comes from the widget options, the date from the Google Sheet.
  * While only the built-in boxes are live it carries their name, their last day
  * and the icon of a present in the place of the dot.
+ * It is not shown while the holiday deals are live: the tab is a feed then,
+ * and each of its parts has its own heading (OffersFeed.vue).
  */
-const { title, endLabel, boxesOnly } = useDeals();
+const deals = useDeals();
+const { boxesOnly } = deals;
+
+const title = computed<string>(() => deals.title.value);
+const endLabel = computed<string>(() => deals.endLabel.value);
 
 const label = computed(() => (endLabel.value ? `${title.value}, ends ${endLabel.value}` : title.value));
 </script>

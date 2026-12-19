@@ -34,8 +34,11 @@ export interface Deal {
   link: string;
   regularPrice: string;
   salePrice: string;
-  /** Set on items that are built into the widget instead of being sheet rows (see `src/data/boxes.ts`). */
-  kind?: 'box';
+  /**
+   * Set on items that are built into the widget instead of being sheet rows:
+   * a box (`src/data/boxes.ts`) or a holiday deal (`src/data/holidayDeals.ts`).
+   */
+  kind?: 'box' | 'holiday';
   /** Own last day (ISO `YYYY-MM-DD`); without it the deal stays through the end of its month. */
   endDate?: string;
   /** What is in the box, one item per line: shown inside the card as "What's included". */
@@ -581,9 +584,10 @@ export function mainPrice(deal: Deal): string {
   return deal.salePrice || deal.regularPrice;
 }
 
-/** Text of the link to an item: a box is called a box. */
+/** Text of the link to an item: a box is called a box; a holiday deal has the button of the store page. */
 export function viewLabel(deal: Deal): string {
-  return deal.kind === 'box' ? 'View Box' : 'View Deal';
+  if (deal.kind === 'box') return 'View Box';
+  return deal.kind === 'holiday' ? 'Shop Now' : 'View Deal';
 }
 
 /** Both addresses of the Shopify CDN: `<store>/cdn/shop/...` and `cdn.shopify.com/s/files/...`. */

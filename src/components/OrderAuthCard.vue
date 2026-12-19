@@ -594,4 +594,12 @@ function handleBack() {
     font-weight: 500;
   }
 }
+
+/* A touch screen: letters of 16 px, so that Safari on an iPhone does not zoom
+   the page in when the field is tapped (see ChatInput.vue). */
+@media (hover: none) and (pointer: coarse) {
+  .form-group .form-input {
+    font-size: 16px;
+  }
+}
 </style>

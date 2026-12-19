@@ -214,4 +214,29 @@ function adjustHeight(event: Event) {
     gap: 4px;
   }
 }
+
+/* A touch screen (a phone, a tablet): the letters of the field are 16 px.
+   Safari on an iPhone zooms the whole page in when a field with smaller
+   letters is tapped: the chat gets larger than the screen and stays so. The
+   line height keeps the field as tall as before (21 + 16 = 37 px). */
+@media (hover: none) and (pointer: coarse) {
+  .tt-chat-input-inner textarea {
+    font-size: 16px;
+    line-height: 21px;
+
+    &::placeholder {
+      font-size: 16px;
+    }
+  }
+}
+
+/* A low screen (a phone with the keyboard up, in the browsers that make the
+   page lower for the keyboard; a phone on its side): the field grows to three
+   lines instead of five, then it scrolls inside. With five lines its lower edge
+   went under the edge of the chat window. */
+@media (max-height: 500px) {
+  .tt-chat-input-inner textarea {
+    max-height: 79px;
+  }
+}
 </style>

@@ -56,8 +56,11 @@ export interface PromoBox {
   color: string;
 }
 
-/** Name of the promotion: launcher line, block title, banner (option `boxesTitle`). */
-export const BOXES_TITLE = 'Special Boxes';
+/**
+ * Name of the promotion: launcher line, block title, switch of the tab, banner
+ * (option `boxesTitle`). It is the name the store page gives them ("Gift boxes").
+ */
+export const BOXES_TITLE = 'Gift Boxes';
 
 /** Label of the tab (option `boxesTabLabel`). */
 export const BOXES_TAB_LABEL = 'Boxes';
@@ -67,6 +70,17 @@ export const BOXES_START_DATE = '2026-12-04';
 
 /** Last day, ISO `YYYY-MM-DD`, inclusive. */
 export const BOXES_END_DATE = '2026-12-31';
+
+/**
+ * Home: the card of a box is the card of an offer (OfferCard.vue), the same one
+ * the holiday deals use: picture with the mark "Save N%", name, line, the two
+ * prices and the button. The list of what is included is shown in the tab.
+ *
+ * `false` = the cards are white, like the cards of the holiday deals.
+ * `true`  = every card is filled with the colour of its box (`color` below).
+ * The list of the tab is always drawn in the colours of the boxes.
+ */
+export const BOX_HOME_CARDS_IN_COLOR = false;
 
 /** The boxes, in the order they are shown (see "Order on screen" above). */
 export const BOXES: PromoBox[] = [

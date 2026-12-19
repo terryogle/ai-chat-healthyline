@@ -7,13 +7,17 @@ let visitorTookOver = false;
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useDeals } from '../composables/useDeals';
+import type { DealsSet } from '../composables/useDeals';
 import { useOptions } from '../composables/useOptions';
 import { hasDiscount, mainPrice, viewLabel } from '../utils/deals';
 import type { Deal } from '../utils/deals';
 import { colorTone } from '../utils/boxes';
+import { BOX_HOME_CARDS_IN_COLOR } from '../data/boxes';
 import DealImage from './DealImage.vue';
 import DealIncludes from './DealIncludes.vue';
 import BoxIcon from './BoxIcon.vue';
+import OfferCard from './OfferCard.vue';
+import TagIcon from './TagIcon.vue';
 
 /**
  * Home block: the latest daily drop as a slider of compact, numbered cards
@@ -21,18 +25,54 @@ import BoxIcon from './BoxIcon.vue';
  * under it. The slider moves by itself until the visitor moves it by hand.
  * Every text, price, picture and link is taken from the Google Sheet.
  *
- * The built-in boxes use the same slider: the card of every box also holds the
- * list of what is included in it, inside the same frame, so that the box and
- * its list read as one block (and the whole block opens the product page).
- * The card of a box is filled with the colour of that box. The boxes carry no
- * numbers on their cards: how many there are stands next to the title.
+ * The built-in boxes and the holiday deals (`set="holiday"`, a second block of
+ * the same kind) use the same slider with the card of an offer (OfferCard.vue):
+ * picture with the mark "Save N%", name, line, the two prices and the button.
+ * Both blocks look the same. The boxes carry no numbers on their cards: how
+ * many there are stands next to the title. What is included in a box is shown
+ * in the tab ("View all boxes"), not on Home.
+ *
+ * Next to the stylesheet of an earlier version (it does not draw the card of an
+ * offer) the boxes keep their earlier card: the list of what is included is the
+ * lower part of the card, and the card is filled with the colour of the box.
  */
+/**
+ * `set`: which block this is (the boxes / the deals of a sheet, or the holiday deals).
+ * `shaded`: the block stands on a band of light grey from edge to edge. It is
+ * used for the second block of two, so that the two read as two.
+ * `more`: the block ends with its own button to the tab ("View all boxes").
+ * Without it the Home view shows one button for the whole sale under its blocks
+ * (DealsAllButton.vue).
+ */
+const props = withDefaults(defineProps<{ set?: DealsSet; shaded?: boolean; more?: boolean }>(), {
+  set: 'main',
+  shaded: false,
+  more: true,
+});
+
 const emit = defineEmits<{
   (e: 'showAll'): void;
 }>();
 
-const { featuredDeals, groups, newTodayCount, title, endLabel, noun, boxesOnly } = useDeals();
+const deals = useDeals();
+const { groups, newTodayCount, boxesOnly } = deals;
 const options = useOptions();
+
+/** This block shows the holiday deals (otherwise: the boxes and the deals of a sheet). */
+const isHoliday = computed<boolean>(() => props.set === 'holiday');
+/** The cards of the slider. */
+const featuredDeals = computed<Deal[]>(() => (isHoliday.value ? deals.holidayDeals.value : deals.featuredDeals.value));
+const title = computed<string>(() => (isHoliday.value ? deals.holidayTitle.value : deals.title.value));
+const endLabel = computed<string>(() => (isHoliday.value ? deals.holidayEndLabel.value : deals.endLabel.value));
+const noun = computed<{ one: string; many: string }>(() =>
+  isHoliday.value ? { one: 'deal', many: 'deals' } : deals.noun.value,
+);
+/** The title carries an icon and the number of cards (the boxes and the holiday deals). */
+const hasCount = computed<boolean>(() => isHoliday.value || boxesOnly.value);
+/** The slides are the cards of the offers: the holiday deals, and the boxes while they are alone in their block. */
+const offerCards = computed<boolean>(() => deals.offerCards.value && (isHoliday.value || boxesOnly.value));
+/** The cards of the boxes are filled with the colours of the boxes (see `src/data/boxes.ts`). */
+const cardsInColor: boolean = BOX_HOME_CARDS_IN_COLOR;
 
 const trackRef = ref<HTMLElement | null>(null);
 const canScrollPrev = ref(false);
@@ -66,7 +106,7 @@ let touchY = 0;
 
 const headerNote = computed(() => {
   const parts: string[] = [];
-  if (newTodayCount.value > 0) parts.push('New today');
+  if (!isHoliday.value && newTodayCount.value > 0) parts.push('New today');
   if (endLabel.value) parts.push(`${parts.length > 0 ? 'ends' : 'Ends'} ${endLabel.value}`);
   return parts.join(' · ');
 });
@@ -85,12 +125,18 @@ function cardStyle(deal: Deal): Record<string, string> | undefined {
 }
 
 // At least one card holds a list: all cards share their rows (text, button, list)
-const hasIncludes = computed(() => featuredDeals.value.some((deal) => includedItems(deal).length > 0));
+const hasIncludes = computed(
+  () => !offerCards.value && featuredDeals.value.some((deal) => includedItems(deal).length > 0),
+);
 const carouselStyle = computed(() =>
   hasIncludes.value && cardTopHeight.value > 0 ? { '--tt-deal-card-top': `${cardTopHeight.value}px` } : undefined,
 );
 
-const totalDeals = computed(() => groups.value.reduce((sum, group) => sum + group.deals.length, 0));
+const totalDeals = computed(() =>
+  isHoliday.value ? featuredDeals.value.length : groups.value.reduce((sum, group) => sum + group.deals.length, 0),
+);
+/** The block ends with its own button to the tab (the holiday deals never do). */
+const hasMore = computed<boolean>(() => !isHoliday.value && props.more);
 const showAllLabel = computed(() =>
   totalDeals.value > featuredDeals.value.length ? `Show more ${noun.value.many}` : `View all ${noun.value.many}`,
 );
@@ -106,7 +152,9 @@ function reducedMotion(): boolean {
 }
 
 function cardElements(): HTMLElement[] {
-  return trackRef.value ? Array.from(trackRef.value.querySelectorAll<HTMLElement>('.tt-deal-card')) : [];
+  return trackRef.value
+    ? Array.from(trackRef.value.querySelectorAll<HTMLElement>('.tt-deal-card, .tt-offer-card'))
+    : [];
 }
 
 /** Reads the scroll position: which arrows are needed and which card is shown. */
@@ -290,17 +338,19 @@ onBeforeUnmount(() => {
   <section
     v-if="featuredDeals.length > 0"
     class="tt-deals-home"
+    :class="{ 'is-holiday': isHoliday, 'is-shaded': shaded, 'has-more': hasMore }"
     :aria-label="title"
     @pointerenter="onPointerHover($event, true)"
     @pointerleave="onPointerHover($event, false)"
   >
     <div class="tt-deals-home-head">
-      <span class="tt-deals-home-title" :class="{ 'has-icon': boxesOnly }">
-        <BoxIcon v-if="boxesOnly" class="tt-deals-home-icon" :size="14" />
+      <span class="tt-deals-home-title" :class="{ 'has-icon': hasCount }">
+        <TagIcon v-if="isHoliday" class="tt-deals-home-icon" :size="14" />
+        <BoxIcon v-else-if="boxesOnly" class="tt-deals-home-icon" :size="14" />
         <span v-else class="tt-deals-home-dot" aria-hidden="true"></span>
         {{ title }}
-        <!-- the boxes: how many there are, next to their name -->
-        <span v-if="boxesOnly" class="tt-deals-home-count">{{ slideCount }}</span>
+        <!-- the boxes and the holiday deals: how many there are, next to their name -->
+        <span v-if="hasCount" class="tt-deals-home-count">{{ slideCount }}</span>
       </span>
       <span v-if="headerNote" class="tt-deals-home-note">{{ headerNote }}</span>
     </div>
@@ -321,8 +371,19 @@ onBeforeUnmount(() => {
         :class="{ 'is-single': slideCount === 1, 'has-includes': hasIncludes }"
         @scroll.passive="onScroll"
       >
+        <!-- the holiday deals and the boxes: the card of an offer -->
+        <template v-if="offerCards">
+          <OfferCard
+            v-for="deal in featuredDeals"
+            :key="deal.id"
+            :deal="deal"
+            :in-color="cardsInColor"
+          />
+        </template>
+
         <article
           v-for="(deal, index) in featuredDeals"
+          v-else
           :key="deal.id"
           class="tt-deal-card"
           :class="{
@@ -423,7 +484,9 @@ onBeforeUnmount(() => {
     </div>
     </div>
 
-    <button type="button" class="tt-deals-home-more" @click="emit('showAll')">
+    <!-- the holiday deals have no button here: every deal is a slide of the slider above.
+         While they are live the boxes have none either (`more`): one button stands under both blocks. -->
+    <button v-if="hasMore" type="button" class="tt-deals-home-more" @click="emit('showAll')">
       <span>{{ showAllLabel }}</span>
       <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <polyline points="6 9 12 15 18 9" />
@@ -433,8 +496,10 @@ onBeforeUnmount(() => {
 </template>
 
 <style lang="scss">
-$deal-accent: #7b1f25;
-$deal-accent-dark: #641920;
+/* The colour of the block: the red of the sale (the boxes, the deals of a
+   sheet). The block of the holiday deals sets its own (`.is-holiday` below). */
+$deal-accent: var(--tt-deals-accent, #7b1f25);
+$deal-accent-dark: var(--tt-deals-accent-dark, #641920);
 
 .tt-deals-home {
   display: flex;
@@ -445,6 +510,35 @@ $deal-accent-dark: #641920;
   margin: 0;
   padding: 0;
   text-align: left;
+
+  /* The holiday deals: the green of the brand (the banner "Ask a question",
+     the round button), so that the block is told apart from the boxes under it
+     at a glance: title, number, arrows and dots. Its cards: OfferCard.vue. */
+  &.is-holiday {
+    --tt-deals-accent: #255457;
+    --tt-deals-accent-dark: #1a3b3d;
+    --tt-deals-dot: #8fadaf;
+    --tt-deals-dot-hover: #6b8f92;
+  }
+
+  /* The second block of two (the boxes under the holiday deals): a band of
+     light grey from edge to edge of the panel (the panel has 16px at its
+     sides, like the row of cards below takes back). */
+  &.is-shaded {
+    width: calc(100% + 32px);
+    margin: 0 -16px;
+    padding: 14px 16px 16px;
+    background: #f3f5f8;
+    border-top: 1px solid #e8ecf1;
+    border-bottom: 1px solid #e8ecf1;
+    box-sizing: border-box;
+
+    /* Without its button the band ends with the dots, which carry space of
+       their own: the band stays even at its top and its bottom. */
+    &:not(.has-more) {
+      padding-bottom: 10px;
+    }
+  }
 
   .tt-deals-home-head {
     display: flex;
@@ -579,6 +673,16 @@ $deal-accent-dark: #641920;
   }
 
   .tt-deals-home-track.is-single .tt-deal-card {
+    flex-basis: 100%;
+  }
+
+  /* The holiday deals and the boxes: the cards of OfferCard.vue are the slides */
+  .tt-deals-home-track > .tt-offer-card {
+    flex: 0 0 88%;
+    scroll-snap-align: start;
+  }
+
+  .tt-deals-home-track.is-single > .tt-offer-card {
     flex-basis: 100%;
   }
 
@@ -1004,12 +1108,12 @@ $deal-accent-dark: #641920;
       width: 6px;
       height: 6px;
       border-radius: 3px;
-      background: #b0868a;
+      background: var(--tt-deals-dot, #b0868a);
       transition: width 0.25s ease, background 0.25s ease;
     }
 
     &:hover::before {
-      background: #96666b;
+      background: var(--tt-deals-dot-hover, #96666b);
     }
 
     &.is-active::before {
@@ -1079,6 +1183,10 @@ $deal-accent-dark: #641920;
       padding: 10px;
     }
 
+    .tt-deals-home-track > .tt-offer-card {
+      flex-basis: 90%;
+    }
+
     .tt-deals-home-track.has-includes:not(.is-single) {
       grid-auto-columns: 90%;
     }
@@ -1099,6 +1207,10 @@ $deal-accent-dark: #641920;
 @media (max-width: 360px) {
   .tt-deals-home {
     .tt-deal-card {
+      flex-basis: 92%;
+    }
+
+    .tt-deals-home-track > .tt-offer-card {
       flex-basis: 92%;
     }
 

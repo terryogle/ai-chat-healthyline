@@ -14,6 +14,15 @@
   --tt-chat-deals-styles: 5;
 }
 
+/* Mark of the styles of the offer cards (OFFER_STYLES_MARK in
+   src/composables/useDeals.ts): widget.js uses these cards (the holiday deals,
+   and the boxes on Home) only when it reads this value. The mark above stays as
+   it is, so the widget.js of an earlier version keeps showing the boxes next to
+   this stylesheet. */
+:root {
+  --tt-chat-offer-styles: 1;
+}
+
 .tt-chat-window-wrapper {
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   -webkit-font-smoothing: antialiased;

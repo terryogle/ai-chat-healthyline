@@ -963,4 +963,25 @@ function closeSpecInfo() {
     transform: scale(1) translateY(0);
   }
 }
+
+/* A touch screen: Safari on an iPhone zooms the page in when a list with
+   letters under 16 px is tapped (see ChatInput.vue). The boxes of the two lists
+   are narrow, so the letters are 16 px and the whole list is drawn at
+   12.5 / 16 = 0.78125 of its size: it looks as before. Every size below is the
+   earlier one divided by 0.78125; the margin gives back the height that the
+   larger box takes in the layout (38.4 - 30). */
+@media (hover: none) and (pointer: coarse) {
+  .models-header-grid .model-picker-card .model-select-wrapper .series-select-input {
+    box-sizing: border-box;
+    width: 128%;
+    height: 38.4px;
+    margin: 0 0 -8.4px;
+    padding: 0 8.96px;
+    border-width: 1.28px;
+    border-radius: 10.24px;
+    font-size: 16px;
+    transform: scale(0.78125);
+    transform-origin: 0 0;
+  }
+}
 </style>

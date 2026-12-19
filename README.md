@@ -56,7 +56,7 @@ To install the HealthyLine AI Chat Widget on the website, add the following code
 
 ## Deals Tab (Google Sheet)
 
-> **Switched off since v1.3.2.** By default the widget reads no Google Sheet: it sends no request to Google and keeps no deals in the visitor's browser (a copy of the sheet that an earlier version saved there is removed on the next page view). Only the built-in boxes are shown (see *Boxes* below). This chapter applies again as soon as a sheet is named: add `dealsSheetId: '<ID of the sheet>'` to `createChat({...})`, or put the ID into `DEFAULT_DEALS_SHEET_ID` in `src/composables/useDeals.ts` and rebuild.
+> **Switched off since v1.3.2.** By default the widget reads no Google Sheet: it sends no request to Google and keeps no deals in the visitor's browser (a copy of the sheet that an earlier version saved there is removed on the next page view). Only the offers that are built into the widget are shown: the holiday deals and the boxes (see *Holiday Deals* and *Boxes* below). This chapter applies again as soon as a sheet is named: add `dealsSheetId: '<ID of the sheet>'` to `createChat({...})`, or put the ID into `DEFAULT_DEALS_SHEET_ID` in `src/composables/useDeals.ts` and rebuild.
 
 The sale block of the widget — the line and the dot on the launcher, the carousel on the Home screen and the **Deals** tab — is filled at runtime, in the visitor's browser, from a Google Sheet. **One row = one deal, and every cell is shown exactly as it stands in the sheet.** No deal content is stored or guessed in the code: edit the sheet and the widget follows, without a rebuild or a deploy.
 
@@ -100,13 +100,16 @@ Columns are found by their header name (row 1). If a header is renamed, the widg
 
 ### Options
 
-All options are optional and are passed to `createChat({...})`. The website snippet needs no option for the boxes; deals from a sheet need `dealsSheetId` (or `dealsSheetUrl`).
+All options are optional and are passed to `createChat({...})`. The website snippet needs no option for the holiday deals and the boxes; deals from a sheet need `dealsSheetId` (or `dealsSheetUrl`).
 
 | Option | Default | Purpose |
 | :--- | :--- | :--- |
-| `showDeals` | `true` | `false` switches the whole block off (the boxes included). |
+| `showDeals` | `true` | `false` switches the whole block off (the holiday deals and the boxes included). |
 | `showBoxes` | `true` | `false` switches the built-in December boxes off (see *Boxes* below). |
-| `boxesTitle` | `"Special Boxes"` | Name of the boxes in the launcher line, the banner of the tab and the Home block. |
+| `boxesTitle` | `"Gift Boxes"` | Name of the boxes in the launcher line and in the headings of the Home block and of the tab. |
+| `showHolidayDeals` | `true` | `false` switches the built-in holiday deals off (see *Holiday Deals* below). |
+| `holidayTitle` | `"Holiday Deals"` | Name of the holiday deals in the launcher line and in the headings of the Home block and of the tab. |
+| `dealsLayout` | `"grid"` | How the tab puts the offers while the holiday deals are live: `"grid"` = two in a row with the picture on top, `"list"` = one under another. The Home view is not changed by it. |
 | `boxesTabLabel` | `"Boxes"` | Label of the tab while only the boxes are live. |
 | `dealsSheetUrl` (or `dealsSheetId`) | none | The Google Sheet with the deals: full URL or just its ID. Without it no sheet is read. |
 | `dealsSheetGid` | from the URL, else `0` | Tab of the sheet (`gid` in its URL). |
@@ -128,6 +131,24 @@ All options are optional and are passed to `createChat({...})`. The website snip
 - In the browser console: `SimpleChatN8N.setDealsPreviewDate('2026-11-18')`, and `SimpleChatN8N.setDealsPreviewDate(null)` to return to the real time.
 - The local test page (`npm run dev`) has a **Deals** card with a day picker.
 
+### Holiday Deals (December 18–31, built into the widget)
+
+Nine deals are part of the widget itself (since v1.3.4). They are a copy of the block **Holiday deals** of the store page <https://healthyline.com/pages/holiday-gift-boxes>, taken on December 19, 2026, in the order of that page. Name, line under the name, picture, link and prices of every deal are listed in `src/data/holidayDeals.ts`.
+
+- **Schedule:** from **December 18, 2026, 9:00 AM New York time** (the daily launch time: `dealsLaunchTime`, `dealsTimeZone`) **through December 31** (`HOLIDAY_START_DATE`, `HOLIDAY_END_DATE` in `src/data/holidayDeals.ts`).
+- **One card for every offer:** a holiday deal and a box are drawn by the same card (`src/components/OfferCard.vue`): picture, the mark **SAVE N%**, name, line, price and crossed-out regular price, button (*Shop Now* for a deal, *View Box* for a box). A click anywhere on the card opens the product page in a new tab. The mark is not written in the data: it is worked out from the two prices that are shown.
+- **Told apart by colour:** the holiday deals are green on white, the boxes are red on a band of light grey.
+- **Launcher:** one line that takes turns every 2.6 seconds: *Holiday Deals* → *Gift Boxes* → *Up to 75% off* (the largest saving among the holiday deals). The turns wait while the pointer is over the line or it has the keyboard focus.
+- **Home screen:** two sliders, **Holiday Deals** first, **Gift Boxes** under it, each with its number of offers and its last day. One button **View all Holiday Deals** under both opens the tab.
+- **Tab “Deals”:** one feed with two parts, each under its own heading (name, number of offers, last day): the holiday deals, then the boxes. The offers stand two in a row with the picture on top (`dealsLayout: 'list'` puts them one under another). A part with an odd number of offers ends with one offer alone in its row. The line under the name of the chat reads *15 offers · ends Dec 31*.
+- **Prices:** written without cents, as on the store page. They are the prices of the products themselves. On December 19, 2026 they equal the cards of the store page except for the Rainbow Chakra Chair 5718: its card on the page reads $1,250 / $2,500, its product page reads $1,300 / $2,600, and the widget shows the product page.
+- **The product page is the source of the prices:** on the store itself the widget re-reads the two prices of every deal from its product page (`/products/<handle>.js`), the same way as for the boxes. A deal whose product page no longer exists (404) is not shown. Name, line and picture are always the ones of `src/data/holidayDeals.ts`.
+- **Needs the stylesheet of the same version:** the cards are shown only when the loaded `widget.css` carries the mark `--tt-chat-offer-styles`. Next to an older stylesheet from a cache the widget shows the boxes on their earlier cards and no holiday deals, until the new stylesheet arrives.
+- **Preview:** `?hl_deals_date=2026-12-20` on any page with the widget, or the day picker of the local test page.
+- **Switch off:** `showHolidayDeals: false` in `createChat({...})`. The boxes then look as described under *Boxes* below.
+- **Another deal, price, picture or date by hand:** edit `src/data/holidayDeals.ts` and rebuild.
+- **Not tested:** holiday deals together with deals from a Google Sheet (`dealsSheetId`).
+
 ### Boxes (December, built into the widget)
 
 Six boxes are part of the widget itself. They are **not** rows of the Google Sheet: their product pages, names and contents are listed in `src/data/boxes.ts`.
@@ -142,23 +163,30 @@ Six boxes are part of the widget itself. They are **not** rows of the Google She
 | The Gold Box | <https://healthyline.com/products/gold-box> |
 
 - **Schedule:** the boxes appear on **Friday, December 4, 2026 at 9:00 AM New York time** (the daily launch time of the Deals block: `dealsLaunchTime`, `dealsTimeZone`) and stay **through December 31** (`BOXES_START_DATE`, `BOXES_END_DATE` in `src/data/boxes.ts`). Pages that are already open show them at that minute, without a reload.
-- **Where:** they use the block of the deals: the line and the dot on the launcher, the slider on the Home screen and the tab. While the boxes are the only thing that is live, the block is named after them and marked with the icon of a present (a box with a bow): the launcher line reads **6 Special Boxes** (how many boxes are shown, then their name), the title of the block reads **Special Boxes**, the tab reads **Boxes**, the banner reads *Special Boxes · Ends Dec 31*, the buttons read *View Box* and *View all boxes*.
-- **Something special, not a daily drop:** the launcher line is the icon, the number of boxes and their name (*6 Special Boxes*; a box whose product page is gone is not counted, and a single box is shown without a number). Nothing about the boxes is counted as "new today". The dot on the launcher stays until the visitor has opened the chat once since the boxes started.
+- **Names:** the boxes are called **Gift Boxes** (`BOXES_TITLE` in `src/data/boxes.ts`, or the option `boxesTitle`). While only the boxes are live the tab is labelled **Boxes** (`BOXES_TAB_LABEL`, or the option `boxesTabLabel`).
 - **Order:** exactly the order of the list in `src/data/boxes.ts`, on the Home slider and in the tab: Silver, White, Green, Red, Orange, Gold. The widget does not sort the boxes: a price that is changed in the store changes the price on the card, not the place of the box. To change the order, move the entries in that file and rebuild.
-- **Names:** `BOXES_TITLE` and `BOXES_TAB_LABEL` in `src/data/boxes.ts` (or the options `boxesTitle` and `boxesTabLabel`).
-- **What is shown:** the first picture of the product page, the product title (the part before the dash as the name, the part after it as the line under the name), the price and the crossed-out regular price, the link to the product page (opened in a new tab) and the list **What’s included**.
-- **One frame:** a box and its list stand in one frame, so that they read as one block. On the Home slider the list is the lower part of the card, under a thin line; in the tab the row and its list share one frame, and the button **View Box** stands under the list, as wide as the block. A click anywhere inside the frame opens the product page.
-- **Large picture:** on the Home slider the picture of a box stands on the left of its card and is as tall as the name, the line, the prices and the button **View Box** together; these stand to the right of the picture, and the list starts under both. On screens narrower than 360 px the card keeps a small picture beside the texts and the button under both.
-- **Its own colour:** every box has a colour (`color` in `src/data/boxes.ts`, `#rrggbb`): Silver `#70727a`, White `#ffffff`, Green `#1f6b4a`, Red `#a51d2f`, Orange `#c05010`, Gold `#8f6c26`. The card on the Home slider and the block in the tab are filled with it, so that the offers are told apart at a glance. On a colour that is dark enough for white text to be read (contrast 4.5 or more) the texts are white and the button is white with the colour of the box; on a light colour — the White Box — the texts stay dark and the button stays as usual, because white on white cannot be read. Silver, gold and orange are darker than the real boxes for the same reason. An empty `color` gives the usual white card.
-- **The tab stands out:** while the boxes are the only thing that is live and another tab is open (Messages, Best Sellers, Compare), the tab **Boxes** is drawn in the sale colour, in bold, on a soft tinted pill that slowly breathes, so that the offer is not missed. In the tab of the boxes itself the highlight is off. Only colours change, so the five tabs fit as before; when the system asks for less motion the tint stays still. The tab **Deals** of sheet deals is not highlighted.
-- **How many:** on the Home screen the number of boxes stands next to the title (*Special Boxes 6*); the cards of the boxes carry no numbers. (The cards of sheet deals keep their numbers 1, 2, 3 …, also when boxes follow them in the same slider.)
-- **What’s included:** the lines of every box are written in `src/data/boxes.ts` (`includes`, one line per item) and are shown exactly as they stand there, on the Home slider and in the tab. On the Home slider a box stays one second longer for every line of its list before the slider moves on (4 + 6 = 10 seconds for a box with six lines; a long line that wraps counts once), so that the list can be read. They are written by hand: the "What’s inside" list of each box as the store sent it on December 4, 2026, without the prices (a second line of an item, such as *Random styles*, stands in brackets after its name); the White Box carries the item names of its product page. To change a list, edit the file and rebuild; a box with an empty list is shown without one.
+- **While the holiday deals are live (December 18–31):** the boxes are the second block of the Home screen and the second part of the tab, on a band of light grey (see *Holiday Deals* above). The list **What’s included** of a box is not shown in the widget then: it is on the product page, behind **View Box**.
+- **While the boxes are alone** (before December 18, or with `showHolidayDeals: false`):
+  - the launcher line reads **6 Gift Boxes** (how many boxes are shown, then their name; a box whose product page is gone is not counted, and a single box is shown without a number);
+  - the Home screen holds one slider **Gift Boxes** with the number of boxes next to the title and the button *View all boxes*;
+  - the tab **Boxes** shows the banner *Gift Boxes · Ends Dec 31* and the boxes one under another. Every box stands in a frame of its own colour with its list **What’s included**, and the button **View Box** stands under the list;
+  - while another tab is open (Messages, Best Sellers, Compare), the tab **Boxes** is drawn in the sale colour, in bold, on a soft tinted pill that slowly breathes. Only colours change, so the five tabs fit as before; when the system asks for less motion the tint stays still.
+- **Something special, not a daily drop:** nothing about the boxes is counted as "new today". The dot on the launcher stays until the visitor has opened the chat once since the boxes started.
+- **What is shown:** the first picture of the product page, the product title (the part before the dash as the name, the part after it as the line under the name), the price and the crossed-out regular price, the mark **SAVE N%** and the link to the product page (opened in a new tab).
+- **Its own colour:** every box has a colour (`color` in `src/data/boxes.ts`, `#rrggbb`): Silver `#70727a`, White `#ffffff`, Green `#1f6b4a`, Red `#a51d2f`, Orange `#c05010`, Gold `#8f6c26`. The colours fill the frames of the boxes in the tab while the boxes are alone. The cards of the Home slider are white (`BOX_HOME_CARDS_IN_COLOR` in `src/data/boxes.ts`).
+- **What’s included:** the lines of every box are written in `src/data/boxes.ts` (`includes`, one line per item) and are shown exactly as they stand there. They are written by hand: the "What’s inside" list of each box as the store sent it on December 4, 2026, without the prices. On the Home slider a box stays one second longer for every line of its list before the slider moves on.
 - **The product page is the source of title, price and picture:** `src/data/boxes.ts` holds a copy taken on December 4, 2026. On the store itself the widget re-reads title, price and first picture of every box from its product page (`/products/<handle>.js`, at most once every 10 minutes per browser), so a change made in Shopify shows up without rebuilding the widget. A box whose product page no longer exists (404) is not shown. If the store cannot be asked — another website (test page, demo), no network, a currency other than USD — the built-in copy is shown.
-- **Together with deals from the sheet:** if rows of the sheet are live at the same time, the names of the Deals block stay. The boxes stay on the Home slider on every day they are live (after a newer daily drop of the sheet, when there is one). In the tab they are a group of their own under the heading **Special Boxes**, and they are not counted in "N new deals today".
+- **Together with deals from the sheet:** if rows of the sheet are live at the same time, the names of the Deals block stay. The boxes stay on the Home slider on every day they are live (after a newer daily drop of the sheet, when there is one). In the tab they are a group of their own under the heading **Gift Boxes**, and they are not counted in "N new deals today".
 - **No doubles:** a sheet row that links to one of these product pages is not shown next to the built-in box while the boxes are live.
-- **Preview:** `?hl_deals_date=2026-12-04T09:00` on any page with the widget, or the day picker of the local test page.
+- **Preview:** `?hl_deals_date=2026-12-10T09:00` on any page with the widget, or the day picker of the local test page.
 - **Switch off:** `showBoxes: false` in `createChat({...})`.
 - **Another box, date, price or list by hand:** edit `src/data/boxes.ts` and rebuild.
+
+### The Home banner and the fields on a phone (since v1.3.4)
+
+- **Banner “Ask a question”:** the banner at the top of the Home screen opens the Messages tab. In place of the thin arrow it carries a round button with a speech bubble: the bubble writes its two lines and pops, once in about five seconds, so that the banner is seen to be pressed. When the system asks for less motion the bubble stands still.
+- **Letters of 16 px in the fields on touch screens:** Safari on an iPhone zooms the whole page in when a field with smaller letters is tapped. On touch screens (`hover: none` and `pointer: coarse`) the message field, the e-mail field of the order check and the two lists of Compare therefore use letters of 16 px; the lists are drawn smaller, so they look as before. On a computer nothing changes.
+- **A long message on a low screen:** on a screen lower than 500 px (a phone with the keyboard up in the browsers that make the page lower, a phone on its side) the message field grows to three lines instead of five, then it scrolls inside.
 
 ---
 

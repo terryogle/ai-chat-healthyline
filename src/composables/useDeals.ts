@@ -12,12 +12,20 @@
  * the same block on their start day; while they are the only thing that is
  * live, the block carries their name. They are a standing special, not a
  * daily drop: nothing about them is counted as "new today".
+ *
+ * The holiday deals (`src/data/holidayDeals.ts`) are a second built-in set.
+ * They are kept apart from everything above: they have their own list and
+ * their own block on Home. While they are live the tab is one feed of
+ * everything on sale (OffersFeed.vue): the holiday deals first, then the boxes
+ * (or the deals of a sheet), each part under its own heading.
  */
 import { computed, ref } from 'vue';
 import type { ChatOptions } from '../types';
 import { BOXES, BOXES_END_DATE, BOXES_START_DATE, BOXES_TAB_LABEL, BOXES_TITLE } from '../data/boxes';
+import { HOLIDAY_DEALS, HOLIDAY_END_DATE, HOLIDAY_START_DATE, HOLIDAY_TITLE } from '../data/holidayDeals';
 import { boxToDeal, fetchStoreBox, isOnStore, isStoreBox, productHandle } from '../utils/boxes';
 import type { StoreBoxState } from '../utils/boxes';
+import { holidayToDeal, largestSaving } from '../utils/offers';
 import {
   extractSheetGid,
   extractSheetId,
@@ -66,6 +74,16 @@ export const DEALS_PREVIEW_PARAM = 'hl_deals_date';
  */
 export const DEALS_STYLES_MARK = '5';
 const DEALS_STYLES_PROPERTY = '--tt-chat-deals-styles';
+/**
+ * The cards of the offers (OfferCard.vue: the holiday deals, and the boxes on
+ * Home) have a mark of their own (`--tt-chat-offer-styles` in `src/style.scss`):
+ * they are used only when the loaded stylesheet draws them. Next to the
+ * stylesheet of an earlier version the widget shows the boxes on their earlier
+ * cards and no holiday deals; the mark of the Deals styles above stays as it
+ * is, so an earlier `widget.js` keeps showing the boxes next to this stylesheet.
+ */
+export const OFFER_STYLES_MARK = '1';
+const OFFER_STYLES_PROPERTY = '--tt-chat-offer-styles';
 /** Waits between the checks for a stylesheet that is still loading; later the minute tick takes over. */
 const STYLES_CHECK_DELAYS_MS = [60, 140, 300, 500, 1000, 2000, 3000, 5000, 8000];
 
@@ -84,6 +102,8 @@ const MIN_REQUEST_GAP_MS = 20 * 1000;
 /** The store is asked about the boxes (title, price, first picture) at most this often. */
 const BOXES_REFRESH_MS = 10 * 60 * 1000;
 const BOXES_CACHE_KEY = 'tt-chat-boxes:v1';
+/** What the store answered about the holiday deals (their prices), kept for the next pages. */
+const HOLIDAY_CACHE_KEY = 'tt-chat-holiday:v1';
 
 const CACHE_KEY_PREFIX = 'tt-chat-deals:v2:';
 /** Copies saved by earlier versions of the widget (other reading rules): removed on start. */
@@ -92,6 +112,15 @@ const SEEN_KEY = 'tt-chat-deals-seen';
 
 export type DealsStatus = 'idle' | 'loading' | 'ready' | 'error';
 
+/**
+ * The two sets of the block: `'holiday'` = the holiday deals, `'main'` =
+ * everything else (the boxes and the deals of a sheet).
+ */
+export type DealsSet = 'holiday' | 'main';
+
+/** How the feed of the tab puts its cards: two in a row (default), or one under another (option `dealsLayout`). */
+export type OffersLayout = 'list' | 'grid';
+
 interface DealsConfig {
   enabled: boolean;
   /** The built-in boxes are switched on (option `showBoxes`). */
@@ -99,6 +128,11 @@ interface DealsConfig {
   /** Name of the boxes (option `boxesTitle`) and label of their tab (option `boxesTabLabel`). */
   boxesTitle: string;
   boxesTabLabel: string;
+  /** The built-in holiday deals are switched on (option `showHolidayDeals`) and their name (option `holidayTitle`). */
+  holiday: boolean;
+  holidayTitle: string;
+  /** How the feed of the tab puts its cards (option `dealsLayout`). */
+  layout: OffersLayout;
   sheetId: string;
   gid: string;
   timeZone: string;
@@ -117,6 +151,9 @@ function emptyConfig(): DealsConfig {
     boxes: true,
     boxesTitle: BOXES_TITLE,
     boxesTabLabel: BOXES_TAB_LABEL,
+    holiday: true,
+    holidayTitle: HOLIDAY_TITLE,
+    layout: 'grid',
     sheetId: '',
     gid: '0',
     timeZone: DEFAULT_DEALS_TIME_ZONE,
@@ -145,6 +182,10 @@ const runtimePreview = ref<WallClock | null>(null);
 const stylesReady = ref(false);
 /** What the store answered about the boxes; a box without an answer is shown from its built-in copy. */
 const storeBoxes = ref<Record<string, StoreBoxState>>({});
+/** The stylesheet that draws the cards of the offers is loaded (see OFFER_STYLES_MARK). */
+const offerStylesReady = ref(false);
+/** What the store answered about the holiday deals; a deal without an answer keeps its built-in prices. */
+const storeHoliday = ref<Record<string, StoreBoxState>>({});
 
 let lastSuccessAt = 0;
 let lastAttemptAt = 0;
@@ -158,6 +199,8 @@ let stylesLoadHandler: (() => void) | null = null;
 let lastSaleDay = '';
 let boxesCheckedAt = 0;
 let boxesInFlight = false;
+let holidayCheckedAt = 0;
+let holidayInFlight = false;
 
 /* ------------------------------ derived ---------------------------------- */
 
@@ -257,8 +300,60 @@ const endLabel = computed(() => {
   return end ? formatShortDate(end) : '';
 });
 
+/* ---- the holiday deals: a set of their own, apart from everything above ---- */
+
+/** The built-in holiday deals as items of the block, in the order of `HOLIDAY_DEALS`. */
+const holidayAll = computed<Deal[]>(() =>
+  config.value.holiday
+    ? HOLIDAY_DEALS.map((deal) =>
+        holidayToDeal(deal, storeHoliday.value[deal.handle], HOLIDAY_START_DATE, HOLIDAY_END_DATE),
+      )
+    : [],
+);
+
+/** The holiday deals that are inside their dates right now. */
+const scheduledHoliday = computed<Deal[]>(() => selectLiveDeals(holidayAll.value, clock.value, schedule.value));
+
+/** The holiday deals that are on screen right now (none while their styles are not loaded). */
+const liveHoliday = computed<Deal[]>(() => {
+  if (!config.value.enabled || !stylesReady.value || !offerStylesReady.value) return [];
+  return scheduledHoliday.value.filter((deal) => storeHoliday.value[productHandle(deal.link)] !== 'gone');
+});
+
+const hasHoliday = computed<boolean>(() => liveHoliday.value.length > 0);
+/** Something of the block is live: the holiday deals, the boxes or the deals of a sheet. */
+const hasAny = computed<boolean>(() => hasHoliday.value || liveDeals.value.length > 0);
+/** How the feed of the tab puts its cards: two in a row, or one under another. */
+const offersLayout = computed<OffersLayout>(() => config.value.layout);
+
+const holidayTitle = computed<string>(() => config.value.holidayTitle);
+/** Last day of the holiday deals, e.g. `Dec 31`. */
+const holidayEndLabel = computed<string>(() => {
+  let end = '';
+  for (const deal of liveHoliday.value) {
+    const dealEnd: string = getDealEndDate(deal, schedule.value);
+    if (dealEnd > end) end = dealEnd;
+  }
+  return end ? formatShortDate(end) : '';
+});
+/** The largest saving among the holiday deals on screen, in percent (0 = none). */
+const holidayUpTo = computed<number>(() => largestSaving(liveHoliday.value));
+
+/** The holiday deals are on and the visitor has not opened the chat since they started. */
+const holidayUnseen = computed<boolean>(() => hasHoliday.value && seenDay.value < HOLIDAY_START_DATE);
+
+/** Launch day of the newest thing the launcher announces; '' while nothing is live. */
+const latestDrop = computed<string>(() => {
+  const main: string = liveDeals.value.length > 0 && groups.value.length > 0 ? groups.value[0].date : '';
+  const holiday: string = hasHoliday.value ? HOLIDAY_START_DATE : '';
+  return holiday > main ? holiday : main;
+});
+
 const title = computed(() => (boxesOnly.value ? config.value.boxesTitle : config.value.title));
-const tabLabel = computed(() => (boxesOnly.value ? config.value.boxesTabLabel : config.value.tabLabel));
+// The tab is named after the boxes only while they are all there is in it
+const tabLabel = computed(() =>
+  boxesOnly.value && !hasHoliday.value ? config.value.boxesTabLabel : config.value.tabLabel,
+);
 /** What one item of the block is called in the wording of the widget. */
 const noun = computed<{ one: string; many: string }>(() =>
   boxesOnly.value ? { one: 'box', many: 'boxes' } : { one: 'deal', many: 'deals' },
@@ -269,9 +364,9 @@ const isPreview = computed(() => !!(runtimePreview.value || config.value.preview
 /** The boxes are on and the visitor has not opened the chat since they started. */
 const boxesUnseen = computed(() => liveBoxes.value.length > 0 && seenDay.value < BOXES_START_DATE);
 
-/** True until the visitor has opened the chat after the latest drop (or since the boxes started). */
+/** True until the visitor has opened the chat after the latest drop (or since the boxes or the holiday deals started). */
 const hasUnseen = computed(
-  () => (newTodayCount.value > 0 && seenDay.value !== saleDay.value) || boxesUnseen.value,
+  () => (newTodayCount.value > 0 && seenDay.value !== saleDay.value) || boxesUnseen.value || holidayUnseen.value,
 );
 
 /* ------------------------------ storage ---------------------------------- */
@@ -372,6 +467,37 @@ function writeBoxesCache(boxes: Record<string, StoreBoxState>): void {
   }
 }
 
+function readHolidayCache(): { at: number; deals: Record<string, StoreBoxState> } | null {
+  try {
+    const raw: string | null = window.localStorage.getItem(HOLIDAY_CACHE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null) return null;
+    const record = parsed as { at?: unknown; deals?: unknown };
+    if (typeof record.at !== 'number' || typeof record.deals !== 'object' || record.deals === null) return null;
+    const age: number = Date.now() - record.at;
+    if (age < 0 || age > CACHE_MAX_AGE_MS) return null;
+    const saved = record.deals as Record<string, unknown>;
+    const deals: Record<string, StoreBoxState> = {};
+    for (const deal of HOLIDAY_DEALS) {
+      const value: unknown = saved[deal.handle];
+      if (value === 'gone') deals[deal.handle] = 'gone';
+      else if (isStoreBox(value)) deals[deal.handle] = value;
+    }
+    return { at: record.at, deals };
+  } catch {
+    return null;
+  }
+}
+
+function writeHolidayCache(deals: Record<string, StoreBoxState>): void {
+  try {
+    window.localStorage.setItem(HOLIDAY_CACHE_KEY, JSON.stringify({ at: Date.now(), deals }));
+  } catch {
+    // Storage may be blocked or full: the store is simply asked again on the next page.
+  }
+}
+
 /* ------------------------------ loading ---------------------------------- */
 
 /**
@@ -463,9 +589,50 @@ export function refreshBoxes(force = false): Promise<void> {
     });
 }
 
-/** Everything the block shows: the sheet and, on the store, the boxes. */
+/**
+ * On the store itself: re-reads the prices of every holiday deal from its
+ * product page, so the widget follows what is changed there. A deal whose page
+ * is gone (404) is no longer shown. When the store cannot be asked (other
+ * site, no network, error page) the built-in prices stay.
+ */
+export function refreshHoliday(force = false): Promise<void> {
+  const current = config.value;
+  if (!current.enabled || !current.holiday) return Promise.resolve();
+  if (typeof window === 'undefined' || typeof fetch !== 'function') return Promise.resolve();
+  // Only while the deals are inside their dates (by the real or the previewed clock)
+  if (holidayInFlight || scheduledHoliday.value.length === 0) return Promise.resolve();
+  if (!force && Date.now() - holidayCheckedAt < BOXES_REFRESH_MS) return Promise.resolve();
+  const deals = HOLIDAY_DEALS.filter((deal) => isOnStore(deal.link));
+  if (deals.length === 0 || !storeShowsUsd()) return Promise.resolve();
+
+  holidayInFlight = true;
+  holidayCheckedAt = Date.now();
+  return Promise.all(deals.map((deal) => fetchStoreBox(deal.handle)))
+    .then((answers) => {
+      const next: Record<string, StoreBoxState> = { ...storeHoliday.value };
+      let known = 0;
+      answers.forEach((answer, index) => {
+        if (answer === null) return;
+        next[deals[index].handle] = answer;
+        known += 1;
+      });
+      if (known > 0) {
+        storeHoliday.value = next;
+        writeHolidayCache(next);
+      }
+    })
+    .catch(() => {
+      // Nothing is known: whatever is on screen stays.
+    })
+    .then(() => {
+      holidayInFlight = false;
+    });
+}
+
+/** Everything the block shows: the sheet and, on the store, the boxes and the holiday deals. */
 function refreshAll(force = false): Promise<void> {
   refreshBoxes();
+  refreshHoliday();
   return refreshDeals(force);
 }
 
@@ -480,8 +647,13 @@ export function checkStyles(): boolean {
   if (stylesReady.value) return true;
   if (typeof document === 'undefined' || typeof getComputedStyle !== 'function') return false;
   try {
-    const mark = getComputedStyle(document.documentElement).getPropertyValue(DEALS_STYLES_PROPERTY).trim();
-    if (mark === DEALS_STYLES_MARK) stylesReady.value = true;
+    const style: CSSStyleDeclaration = getComputedStyle(document.documentElement);
+    const mark = style.getPropertyValue(DEALS_STYLES_PROPERTY).trim();
+    if (mark === DEALS_STYLES_MARK) {
+      // both marks stand in the same stylesheet: they are read at the same moment
+      offerStylesReady.value = style.getPropertyValue(OFFER_STYLES_PROPERTY).trim() === OFFER_STYLES_MARK;
+      stylesReady.value = true;
+    }
   } catch {
     /* not readable now: checked again later */
   }
@@ -593,11 +765,16 @@ function buildConfig(options: ChatOptions): DealsConfig {
 
   return {
     ...base,
-    // The block is on when it has something to show: a sheet to read or the built-in boxes.
-    enabled: options.showDeals !== false && (!!sheetId || options.showBoxes !== false),
+    // The block is on when it has something to show: a sheet to read, the built-in boxes or the holiday deals.
+    enabled:
+      options.showDeals !== false &&
+      (!!sheetId || options.showBoxes !== false || options.showHolidayDeals !== false),
     boxes: options.showBoxes !== false,
     boxesTitle: (options.boxesTitle || '').trim() || BOXES_TITLE,
     boxesTabLabel: (options.boxesTabLabel || '').trim() || BOXES_TAB_LABEL,
+    holiday: options.showHolidayDeals !== false,
+    holidayTitle: (options.holidayTitle || '').trim() || HOLIDAY_TITLE,
+    layout: options.dealsLayout === 'list' ? 'list' : 'grid',
     sheetId,
     gid,
     timeZone: (options.dealsTimeZone || '').trim() || DEFAULT_DEALS_TIME_ZONE,
@@ -652,6 +829,14 @@ export function startDeals(options: ChatOptions): void {
   }
   refreshBoxes();
 
+  // Holiday deals: the same, with their own saved answers
+  const savedHoliday = readHolidayCache();
+  if (savedHoliday) {
+    storeHoliday.value = savedHoliday.deals;
+    holidayCheckedAt = savedHoliday.at;
+  }
+  refreshHoliday();
+
   // While browsing from page to page a visitor re-reads the sheet at most once
   // per refresh interval: the copy saved by the previous page is shown at once
   // and is only refreshed when it is older than that. (Opening the chat and the
@@ -683,6 +868,7 @@ export function startDeals(options: ChatOptions): void {
     tick();
     // Coming back to the page after a while: make sure the list is current.
     refreshBoxes();
+    refreshHoliday();
     if (Date.now() - lastSuccessAt > freshMs) refreshDeals();
   };
   document.addEventListener('visibilitychange', visibilityHandler);
@@ -705,6 +891,7 @@ export function setDealsPreviewDate(value: string | null | undefined): boolean {
   runtimePreview.value = parsed;
   lastSaleDay = saleDay.value;
   refreshBoxes();
+  refreshHoliday();
   return true;
 }
 
@@ -750,6 +937,16 @@ export interface DealsSnapshot {
   /** Name of the boxes and label of their tab. */
   boxesTitle: string;
   boxesTabLabel: string;
+  /** Built-in holiday deals that are switched on (0 when `showHolidayDeals` is false). */
+  holiday: number;
+  /** Holiday deals that are shown at `clock`. */
+  liveHoliday: number;
+  /** First and last day of the holiday deals (ISO) and their name. */
+  holidayStart: string;
+  holidayEnd: string;
+  holidayTitle: string;
+  /** Label of the tab at `clock`. */
+  tabLabel: string;
   /** Sheet deals launched in the latest daily drop (the boxes are not counted). */
   newToday: number;
   endLabel: string;
@@ -763,6 +960,7 @@ export function getDealsSnapshot(): DealsSnapshot {
   const counts = new Map<string, number>();
   for (const deal of allDeals.value) counts.set(deal.date, (counts.get(deal.date) || 0) + 1);
   for (const box of boxDeals.value) counts.set(box.date, (counts.get(box.date) || 0) + 1);
+  for (const deal of holidayAll.value) counts.set(deal.date, (counts.get(deal.date) || 0) + 1);
   const pad = (n: number) => (n < 10 ? `0${n}` : String(n));
   return {
     enabled: current.enabled,
@@ -784,6 +982,12 @@ export function getDealsSnapshot(): DealsSnapshot {
     boxesEnd: BOXES_END_DATE,
     boxesTitle: current.boxesTitle,
     boxesTabLabel: current.boxesTabLabel,
+    holiday: holidayAll.value.length,
+    liveHoliday: liveHoliday.value.length,
+    holidayStart: HOLIDAY_START_DATE,
+    holidayEnd: HOLIDAY_END_DATE,
+    holidayTitle: current.holidayTitle,
+    tabLabel: tabLabel.value,
     newToday: newTodayCount.value,
     endLabel: endLabel.value,
     days: Array.from(counts.keys())
@@ -816,5 +1020,20 @@ export function useDeals() {
     isPreview,
     markSeen,
     refresh: refreshAll,
+    /** The holiday deals that are on screen, in the order of the store page. */
+    holidayDeals: liveHoliday,
+    hasHoliday,
+    holidayTitle,
+    holidayEndLabel,
+    /** The largest saving among them, in percent (0 = none). */
+    holidayUpTo,
+    /** Something of the block is live: the holiday deals, the boxes or the deals of a sheet. */
+    hasAny,
+    /** How the feed of the tab puts its cards: `'grid'` or `'list'` (option `dealsLayout`). */
+    offersLayout,
+    /** Launch day of the newest thing the launcher announces; '' while nothing is live. */
+    latestDrop,
+    /** The loaded stylesheet draws the cards of the offers (OfferCard.vue). */
+    offerCards: offerStylesReady,
   };
 }

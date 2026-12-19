@@ -80,10 +80,25 @@ export interface ChatOptions {
    * their start day. Set to false to switch them off. Default: true.
    */
   showBoxes?: boolean;
-  /** Name of the boxes in the launcher line, the banner and the Home block. Default: "Special Boxes". */
+  /** Name of the boxes in the launcher line, the banner and the Home block. Default: "Gift Boxes". */
   boxesTitle?: string;
   /** Label of the tab while only the boxes are live. Default: "Boxes". */
   boxesTabLabel?: string;
+  /**
+   * Built-in holiday deals (`src/data/holidayDeals.ts`): a block of their own
+   * on Home, above the boxes. While they are live the tab is one feed of
+   * everything on sale: the holiday deals first, then the boxes. Set to false
+   * to switch them off. Default: true.
+   */
+  showHolidayDeals?: boolean;
+  /**
+   * How the feed of the tab puts its cards while the holiday deals are live:
+   * `'grid'` = two in a row with the picture on top, `'list'` = one under
+   * another. The Home view is not changed by it. Default: `'grid'`.
+   */
+  dealsLayout?: 'list' | 'grid';
+  /** Name of the holiday deals in the launcher line, the banner and the Home block. Default: "Holiday Deals". */
+  holidayTitle?: string;
   /**
    * Google Sheet with the deals: full URL or just the sheet ID. Default: none.
    * Without it the widget reads no sheet and shows only the built-in boxes.

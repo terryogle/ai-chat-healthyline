@@ -10,7 +10,9 @@ import Datepicker from './input/Datepicker.vue';
 import SpecialInput from './input/SpecialInput.vue';
 import OrderAuthCard from './OrderAuthCard.vue';
 import DealsList from './DealsList.vue';
+import OffersFeed from './OffersFeed.vue';
 import DealsCarousel from './DealsCarousel.vue';
+import DealsAllButton from './DealsAllButton.vue';
 import DealsBanner from './DealsBanner.vue';
 import BoxIcon from './BoxIcon.vue';
 import { useChat } from '../composables/useChat';
@@ -54,13 +56,28 @@ const showMyOrders = computed(() => options.value?.showMyOrders ?? false);
 // Deals tab: shown only while something is live (deals from the Google Sheet,
 // or the built-in boxes: then the tab carries their name and the icon of a present)
 const deals = useDeals();
-const showDeals = computed(() => deals.hasDeals.value);
+// The holiday deals count as well: the tab and the Home blocks are there while any of the two halves is live
+const showDeals = computed(() => deals.hasAny.value);
 const dealsTabLabel = computed(() => deals.tabLabel.value);
 const boxesOnly = computed(() => deals.boxesOnly.value);
+/** The holiday deals are live: their block stands on Home, and the tab is one feed of everything on sale. */
+const hasHoliday = computed(() => deals.hasHoliday.value);
+/** The tab is the tab of the boxes alone: their name, the icon of a present. */
+const boxesTab = computed(() => boxesOnly.value && !hasHoliday.value);
 // The sale title and its last day are shown by the banner right under the tabs,
 // so the header line says what is new today (all numbers come from what is live).
 // The boxes are never "new today": their line is simply how many there are.
+// With the holiday deals the tab is one feed without a banner: the line tells how
+// many offers the feed holds and, when all of them end on one day, that day.
 const dealsSubtitle = computed(() => {
+  if (hasHoliday.value) {
+    const main = deals.groups.value.reduce((sum, group) => sum + group.deals.length, 0);
+    const total = deals.holidayDeals.value.length + main;
+    const what = main === 0 ? (total === 1 ? 'deal' : 'deals') : total === 1 ? 'offer' : 'offers';
+    const lastDay = deals.holidayEndLabel.value;
+    const oneLastDay = !!lastDay && (main === 0 || deals.endLabel.value === lastDay);
+    return oneLastDay ? `${total} ${what} · ends ${lastDay}` : `${total} ${what}`;
+  }
   const noun = deals.noun.value;
   const today = deals.newTodayCount.value;
   if (today > 0) return `${today} new ${today === 1 ? noun.one : noun.many} today`;
@@ -377,6 +394,11 @@ function handleClickOutside(event: MouseEvent) {
   }
 }
 
+/** Opens the tab of the sale (from the buttons of the Home view). */
+function openDeals() {
+  switchTab('deals');
+}
+
 function switchTab(tab: ChatTab) {
   if (tab === 'catalog' && !showBestSellers.value) {
     activeTab.value = 'home';
@@ -495,6 +517,7 @@ onBeforeUnmount(() => {
 watch(() => deals.hasUnseen.value, (unseen) => {
   if (unseen) deals.markSeen();
 });
+
 </script>
 
 <template>
@@ -570,7 +593,7 @@ watch(() => deals.hasUnseen.value, (unseen) => {
 
               <button v-if="showDeals" class="dropdown-item" @click="switchTab('deals'); isMenuOpen = false">
                 <span class="dropdown-item-label">{{ dealsTabLabel }}</span>
-                <BoxIcon v-if="boxesOnly" class="dropdown-item-icon" :size="16" />
+                <BoxIcon v-if="boxesTab" class="dropdown-item-icon" :size="16" />
                 <svg v-else xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="dropdown-item-icon">
                   <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
                   <line x1="7" y1="7" x2="7.01" y2="7"/>
@@ -669,13 +692,13 @@ watch(() => deals.hasUnseen.value, (unseen) => {
       <button 
         v-if="showDeals"
         class="nav-tab-btn nav-deals-btn"
-        :class="{ active: activeTab === 'deals', 'is-promo': boxesOnly && activeTab !== 'deals' }"
+        :class="{ active: activeTab === 'deals', 'is-promo': (boxesOnly || hasHoliday) && activeTab !== 'deals' }"
         @click="switchTab('deals')"
         :title="dealsTabLabel"
       >
         <div class="nav-icon-box">
           <!-- the icon of a present while only the boxes are live, price tag for the deals -->
-          <BoxIcon v-if="boxesOnly" :size="16" />
+          <BoxIcon v-if="boxesTab" :size="16" />
           <svg v-else xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
             <line x1="7" y1="7" x2="7.01" y2="7"/>
@@ -719,8 +742,9 @@ watch(() => deals.hasUnseen.value, (unseen) => {
       </button>
     </nav>
 
-    <!-- Sale banner (Deals tab, only while deals are live) -->
-    <DealsBanner v-if="activeTab === 'deals' && showDeals" />
+    <!-- Sale banner (Deals tab, only while deals are live). Not with the holiday deals:
+         the tab is a feed then, and each of its parts has its own heading. -->
+    <DealsBanner v-if="activeTab === 'deals' && showDeals && !hasHoliday" />
 
     <!-- Official Beta & Trust Strip -->
     <div 
@@ -769,7 +793,7 @@ watch(() => deals.hasUnseen.value, (unseen) => {
             @cancel="showOrderAuthCard = false" 
           />
 
-          <!-- Ask a Question Hero Card (Pinterest Spotlight) -->
+          <!-- "Ask a question" Hero Card (Pinterest Spotlight): opens the Messages tab -->
           <div 
             v-if="!showOrderAuthCard" 
             class="spotlight-card" 
@@ -783,15 +807,39 @@ watch(() => deals.hasUnseen.value, (unseen) => {
               <strong class="spotlight-title"><span class="spotlight-online" aria-hidden="true"><span class="spotlight-online-pulse"></span><span class="spotlight-online-core"></span></span>Ask a question</strong>
               <p class="spotlight-desc">✦ AI Agent and team can help</p>
             </div>
-            <svg class="spotlight-arrow" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="9 18 15 12 9 6"/>
-            </svg>
+            <!-- A round button with a speech bubble, in place of the thin arrow: the banner
+                 is seen to be pressed, and to start a dialogue. The bubble "writes" its two
+                 lines and pops, once in a few seconds (styles at the end of this file).
+                 Next to the stylesheet of an earlier version it is a small still bubble. -->
+            <span class="spotlight-bubble" aria-hidden="true">
+              <svg class="spotlight-bubble-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+                <path class="spotlight-bubble-shape" fill="currentColor" d="M6.5 3h11A4.5 4.5 0 0 1 22 7.5v5a4.5 4.5 0 0 1-4.5 4.5H9.2l-5.6 4.2A1 1 0 0 1 2 20.4V7.5A4.5 4.5 0 0 1 6.5 3z"/>
+                <rect class="spotlight-bubble-line is-first" fill="#1a3b3d" x="6.5" y="7" width="11" height="2" rx="1"/>
+                <rect class="spotlight-bubble-line is-second" fill="#1a3b3d" x="6.5" y="11" width="7" height="2" rx="1"/>
+              </svg>
+            </span>
           </div>
 
           <!-- Daily deals from the Google Sheet, or the built-in boxes (rendered only while something is live) -->
+          <!-- Holiday deals (built in): a block of their own, above the boxes -->
+          <DealsCarousel
+            v-if="!showOrderAuthCard && hasHoliday"
+            set="holiday"
+            @showAll="openDeals()"
+          />
+
+          <!-- under the holiday deals the boxes stand on a band of light grey: two blocks, told apart -->
           <DealsCarousel 
             v-if="!showOrderAuthCard && showDeals" 
-            @showAll="switchTab('deals')" 
+            :shaded="hasHoliday"
+            :more="!hasHoliday"
+            @showAll="openDeals()" 
+          />
+
+          <!-- while the holiday deals are live: one button under the sale blocks, it opens the tab (the feed starts with the holiday deals) -->
+          <DealsAllButton
+            v-if="!showOrderAuthCard && hasHoliday"
+            @open="openDeals()"
           />
 
           <!-- POPULAR QUESTIONS / STARTER CHIPS (temporarily hidden) -->
@@ -908,8 +956,10 @@ watch(() => deals.hasUnseen.value, (unseen) => {
       </div>
 
       <!-- DEALS VIEW (deals from the Google Sheet and the built-in boxes) -->
-      <div v-else-if="activeTab === 'deals'" class="tt-chat-deals-view">
-        <DealsList />
+      <div v-else-if="activeTab === 'deals'" class="tt-chat-deals-view" :class="{ 'has-feed': hasHoliday }">
+        <!-- with the holiday deals: one feed of everything on sale; otherwise the list of the boxes / of the sheet -->
+        <OffersFeed v-if="hasHoliday" />
+        <DealsList v-else />
       </div>
 
       <!-- MESSAGES VIEW -->
@@ -1378,6 +1428,11 @@ watch(() => deals.hasUnseen.value, (unseen) => {
     max-width: 480px;
     margin: 0 auto;
     padding: 0 0 20px;
+
+    /* the feed of the offers ends with a band that runs down to the end of the panel (OffersFeed.vue) */
+    &.has-feed {
+      padding-bottom: 0;
+    }
   }
 
   &-messages-view {
@@ -2291,5 +2346,132 @@ watch(() => deals.hasUnseen.value, (unseen) => {
 .chat-auth-card-inline-container {
   margin: 12px 0 16px;
   animation: slide-up 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* The banner "Ask a question": a round button with a speech bubble stands in
+   place of the thin arrow, so that the banner is seen to be pressed and to start
+   a dialogue. The selectors repeat `.welcome-box .spotlight-card` so that these
+   rules win over the block above. (The rules of `.spotlight-arrow` stay there
+   for an earlier `widget.js` next to this stylesheet.) */
+.welcome-box .spotlight-card {
+  /* a press is felt on a phone as well, where nothing hovers */
+  &:active {
+    transform: scale(0.985);
+  }
+
+  .spotlight-bubble {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    margin-left: 12px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    color: #1a3b3d;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  &:hover .spotlight-bubble {
+    transform: scale(1.08);
+  }
+
+  /* The bubble is alive: its two lines are written one after the other, then
+     the bubble pops from its tail, as a message that has just been sent; a
+     rest, and again. */
+  .spotlight-bubble-icon {
+    display: block;
+    overflow: visible;
+    transform-origin: 12% 88%;
+    animation: tt-ask-pop 4.8s ease-in-out infinite;
+  }
+
+  .spotlight-bubble-line {
+    fill: #ffffff;
+    transform-box: fill-box;
+    transform-origin: 0 50%;
+
+    &.is-first {
+      animation: tt-ask-line-first 4.8s ease-in-out infinite;
+    }
+
+    &.is-second {
+      animation: tt-ask-line-second 4.8s ease-in-out infinite;
+    }
+  }
+}
+
+/* Narrow phones (under 360): the round button and the second line are a little
+   smaller, so that the second line stays on one line */
+@media (max-width: 359px) {
+  .welcome-box .spotlight-card {
+    padding: 16px 12px 16px 14px;
+
+    .spotlight-content .spotlight-desc {
+      font-size: 12px;
+    }
+
+    .spotlight-bubble {
+      width: 32px;
+      height: 32px;
+      margin-left: 6px;
+    }
+
+    .spotlight-bubble-icon {
+      width: 20px;
+      height: 20px;
+    }
+  }
+}
+
+@keyframes tt-ask-line-first {
+  0%, 6% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  22%, 92% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  98%, 100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+@keyframes tt-ask-line-second {
+  0%, 26% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  38%, 92% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  98%, 100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+@keyframes tt-ask-pop {
+  0%, 38%, 50%, 100% {
+    transform: scale(1);
+  }
+  43% {
+    transform: scale(1.16);
+  }
+}
+
+/* Less motion asked for in the system settings: the bubble stands still, with both lines */
+@media (prefers-reduced-motion: reduce) {
+  .welcome-box .spotlight-card .spotlight-bubble-icon,
+  .welcome-box .spotlight-card .spotlight-bubble-line.is-first,
+  .welcome-box .spotlight-card .spotlight-bubble-line.is-second {
+    animation: none;
+  }
 }
 </style>

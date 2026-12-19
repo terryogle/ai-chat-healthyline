@@ -6,6 +6,8 @@ import { useUnread } from '../composables/useUnread';
 import { unreadLabel } from '../utils/preview';
 import IconLoader from './IconLoader.vue';
 import BoxIcon from './BoxIcon.vue';
+import TagIcon from './TagIcon.vue';
+import PercentIcon from './PercentIcon.vue';
 
 const options = useOptions();
 const deals = useDeals();
@@ -58,11 +60,11 @@ const dismissal = ref<TooltipDismissal | null>(readDismissal());
 /** The cross was pressed on this very page. */
 let closedOnThisPage = false;
 
-/** Launch day of the newest deals the tooltip is announcing; empty while there is no sale line. */
-const latestDrop = computed<string>(() => {
-  const groups = deals.groups.value;
-  return deals.hasDeals.value && groups.length > 0 ? groups[0].date : '';
-});
+/**
+ * Launch day of the newest thing the tooltip is announcing (the deals, the boxes
+ * or the holiday deals); empty while there is no sale line.
+ */
+const latestDrop = computed<string>(() => deals.latestDrop.value);
 
 const tooltipDismissed = computed<boolean>(() => {
   const record: TooltipDismissal | null = dismissal.value;
@@ -96,6 +98,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('storage', onStorage);
   window.clearTimeout(stylesTimer);
+  stopTurns();
 });
 
 const tooltip = computed(() => ({
@@ -148,38 +151,153 @@ watch(
   () => awaitStyles(),
 );
 
-// Sale line at the top of the tooltip, e.g. "Holiday Sale · 3 new deals today".
-// It is built from what is live and disappears when nothing is.
-// While only the built-in boxes are live, the line says how many there are and
-// their name, next to the icon of a present: "6 Special Boxes". Nothing about
-// them is counted as "new today".
+// Sale pill at the top of the tooltip. Its lines are built from what is live,
+// and it disappears when nothing is.
+//
+// One thing on sale: one line, e.g. "Holiday Sale · 3 new deals today". While
+// only the built-in boxes are live, the line says how many there are and their
+// name, next to the icon of a present: "6 Gift Boxes". Nothing about them is
+// counted as "new today".
+//
+// The holiday deals and the boxes together: short lines that take turns in the
+// one pill: "Holiday Deals", "Gift Boxes", "Up to 75% off" (see "The turns").
 const boxesOnly = computed(() => deals.boxesOnly.value);
 /** The boxes that are live right now (0 while the line is the one of the deals). */
 const boxesCount = computed<number>(() =>
   boxesOnly.value ? deals.groups.value.reduce((sum: number, group): number => sum + group.deals.length, 0) : 0,
 );
-const dealsTitle = computed<string>(() => {
-  if (!deals.hasDeals.value) return '';
-  const title: string = deals.title.value;
-  // a single box has no number: "1 Special Boxes" would read wrong
-  return boxesCount.value > 1 ? `${boxesCount.value} ${title}` : title;
-});
 const dealsNote = computed(() => {
   if (!deals.hasDeals.value || boxesOnly.value) return '';
   const count = deals.newTodayCount.value;
   if (count > 0) return `${count} new ${count === 1 ? 'deal' : 'deals'} today`;
   return deals.endLabel.value ? `ends ${deals.endLabel.value}` : '';
 });
-const dealsLine = computed(() => {
-  if (!dealsTitle.value) return '';
-  return dealsNote.value ? `${dealsTitle.value} · ${dealsNote.value}` : dealsTitle.value;
+
+const holidayTitle = computed<string>(() => (deals.hasHoliday.value ? deals.holidayTitle.value : ''));
+/** The largest saving among the holiday deals on screen, as a line of its own: "Up to 75% off". */
+const holidaySaving = computed<string>(() => {
+  const upTo: number = holidayTitle.value ? deals.holidayUpTo.value : 0;
+  return upTo > 0 ? `Up to ${upTo}% off` : '';
 });
+
+/** One line of the sale pill. */
+interface SaleLine {
+  kind: 'holiday' | 'boxes' | 'deals' | 'saving';
+  /** The bold part. */
+  title: string;
+  /** The quiet part after the title ("3 new deals today"); '' when there is none. */
+  note: string;
+}
+
+/** The lines of the sale pill, in the order they are shown. */
+const saleLineList = computed<SaleLine[]>(() => {
+  const lines: SaleLine[] = [];
+  if (holidayTitle.value) {
+    // without a saving to name, the line of the holiday deals says when they end
+    const ends: string =
+      !holidaySaving.value && deals.holidayEndLabel.value ? `ends ${deals.holidayEndLabel.value}` : '';
+    lines.push({ kind: 'holiday', title: holidayTitle.value, note: ends });
+  }
+  if (deals.hasDeals.value) {
+    const title: string = deals.title.value;
+    if (boxesOnly.value) {
+      // Alone, the boxes are counted: "6 Gift Boxes" (a single box has no number:
+      // "1 Gift Boxes" would read wrong). Next to the holiday deals their name is enough.
+      const counted: boolean = !holidayTitle.value && boxesCount.value > 1;
+      lines.push({ kind: 'boxes', title: counted ? `${boxesCount.value} ${title}` : title, note: '' });
+    } else {
+      lines.push({ kind: 'deals', title, note: dealsNote.value });
+    }
+  }
+  if (holidaySaving.value) lines.push({ kind: 'saving', title: holidaySaving.value, note: '' });
+  return lines;
+});
+/** The only line, when there is just one: the pill stands still. */
+const singleLine = computed<SaleLine | null>(() => (saleLineList.value.length === 1 ? saleLineList.value[0] : null));
+/** Everything the sale lines say, for screen readers. */
+const saleLines = computed<string>(() =>
+  saleLineList.value
+    .map((line: SaleLine): string => (line.note ? `${line.title} · ${line.note}` : line.title))
+    .join('. '),
+);
+
+/*
+ * The turns. Several lines: there is one pill, and the lines take turns in it
+ * ("Holiday Deals", then "Gift Boxes", then "Up to 75% off", and round again).
+ * The pill keeps the width of the longest line, so the tooltip does not move
+ * while the lines change.
+ *
+ * The turns stop while the pointer is over the tooltip or the pill has the
+ * keyboard focus, and while the tooltip is not on screen.
+ */
+/** How long a line stays, in milliseconds. */
+const SALE_TURN_MS = 2600;
+const hasTurns = computed<boolean>(() => saleLineList.value.length > 1);
+/** Index of the line that is shown now. */
+const shownLine = ref<number>(0);
+/** Index of the line that left last; -1 before the first turn (the first line stands still when the tooltip appears). */
+const leftLine = ref<number>(-1);
+const pointerOver = ref<boolean>(false);
+const pillFocused = ref<boolean>(false);
+let turnTimer: number | undefined;
+
+/** The pill with its turning lines is on screen (the conditions of the template). */
+const turnsOnScreen = computed<boolean>(
+  () => hasTurns.value && !showPreview.value && !!tooltip.value.show && !props.isOpen,
+);
+const turnsRunning = computed<boolean>(() => turnsOnScreen.value && !pointerOver.value && !pillFocused.value);
+
+function stopTurns(): void {
+  window.clearTimeout(turnTimer);
+  turnTimer = undefined;
+}
+
+function armTurn(): void {
+  stopTurns();
+  if (!turnsRunning.value) return;
+  turnTimer = window.setTimeout(() => {
+    const count: number = saleLineList.value.length;
+    leftLine.value = shownLine.value;
+    shownLine.value = count > 1 ? (shownLine.value + 1) % count : 0;
+    armTurn();
+  }, SALE_TURN_MS);
+}
+
+function firstLine(): void {
+  shownLine.value = 0;
+  leftLine.value = -1;
+}
+
+// On screen (again): the first line first. Off screen: nothing is held back.
+watch(turnsOnScreen, () => {
+  firstLine();
+  pointerOver.value = false;
+  pillFocused.value = false;
+});
+// Other lines than a moment ago (something went live or ended): the first line again.
+watch(
+  () => saleLineList.value.map((line: SaleLine): string => line.kind).join(' '),
+  () => {
+    firstLine();
+    armTurn();
+  },
+);
+watch(turnsRunning, () => armTurn(), { immediate: true });
+
+function lineClass(index: number): Record<string, boolean> {
+  const shown: boolean = shownLine.value === index;
+  return {
+    'is-shown': shown,
+    'is-entering': shown && leftLine.value >= 0,
+    'is-leaving': !shown && leftLine.value === index,
+  };
+}
 
 // Line under the sale pill. While a sale is on, the usual greeting gives way to
 // this shorter one (option `dealsTooltipText`; an empty string hides the line).
 const DEFAULT_DEALS_TOOLTIP_TEXT = "We're here 24/7";
 const tooltipLine = computed(() => {
-  if (!dealsLine.value) return tooltip.value.text;
+  if (!saleLines.value) return tooltip.value.text;
   const custom = options.value?.dealsTooltipText;
   return (typeof custom === 'string' ? custom : DEFAULT_DEALS_TOOLTIP_TEXT).trim();
 });
@@ -191,7 +309,7 @@ const showDealsDot = computed(() => deals.hasUnseen.value && !props.isOpen);
 const toggleLabel = computed(() => {
   if (props.isOpen) return 'Close chat';
   if (unreadCount.value > 0) return `Open chat. ${unreadLabel(unreadCount.value)}`;
-  return showDealsDot.value && dealsLine.value ? `Open chat. ${dealsLine.value}` : 'Open chat';
+  return showDealsDot.value && saleLines.value ? `Open chat. ${saleLines.value}` : 'Open chat';
 });
 
 function toggleChat() {
@@ -237,11 +355,23 @@ function closePreview(e: Event) {
         </button>
       </div>
 
-      <div v-else-if="tooltip.show && !isOpen" key="tooltip" class="tt-chat-tooltip" :class="{ 'has-deals': !!dealsLine }" @click="toggleChat">
-        <button v-if="dealsLine" type="button" class="tooltip-deals" :class="{ 'is-boxes': boxesOnly }" :aria-label="dealsLine" @click.stop="toggleChat">
-          <BoxIcon v-if="boxesOnly" class="tooltip-deals-icon" :size="15" />
+      <div v-else-if="tooltip.show && !isOpen" key="tooltip" class="tt-chat-tooltip" :class="{ 'has-deals': !!saleLines }" @click="toggleChat" @mouseenter="pointerOver = true" @mouseleave="pointerOver = false">
+        <!-- several sale lines: one pill, the lines take turns in it -->
+        <button v-if="hasTurns" type="button" class="tooltip-deals is-turning" :aria-label="saleLines" @click.stop="toggleChat" @focus="pillFocused = true" @blur="pillFocused = false">
+          <span v-for="(line, index) in saleLineList" :key="line.kind" class="tooltip-deals-line" :class="lineClass(index)" aria-hidden="true">
+            <TagIcon v-if="line.kind === 'holiday'" class="tooltip-deals-icon" :size="15" />
+            <BoxIcon v-else-if="line.kind === 'boxes'" class="tooltip-deals-icon" :size="15" />
+            <PercentIcon v-else-if="line.kind === 'saving'" class="tooltip-deals-icon" :size="15" />
+            <span v-else class="tooltip-deals-dot"></span>
+            <span class="tooltip-deals-text"><strong>{{ line.title }}</strong><template v-if="line.note"> · {{ line.note }}</template></span>
+          </span>
+        </button>
+        <!-- one sale line: the pill stands still -->
+        <button v-else-if="singleLine" type="button" class="tooltip-deals" :class="{ 'is-holiday': singleLine.kind === 'holiday', 'is-boxes': singleLine.kind === 'boxes' }" :aria-label="saleLines" @click.stop="toggleChat">
+          <TagIcon v-if="singleLine.kind === 'holiday'" class="tooltip-deals-icon" :size="15" />
+          <BoxIcon v-else-if="singleLine.kind === 'boxes'" class="tooltip-deals-icon" :size="15" />
           <span v-else class="tooltip-deals-dot" aria-hidden="true"></span>
-          <span class="tooltip-deals-text"><strong>{{ dealsTitle }}</strong><template v-if="dealsNote"> · {{ dealsNote }}</template></span>
+          <span class="tooltip-deals-text"><strong>{{ singleLine.title }}</strong><template v-if="singleLine.note"> · {{ singleLine.note }}</template></span>
         </button>
         <div class="tooltip-badge">
           <span class="pulse-dot"></span>
@@ -394,7 +524,8 @@ function closePreview(e: Event) {
     }
 
     /* the boxes: the icon of a present stands in the place of the dot */
-    &.is-boxes {
+    &.is-boxes,
+    &.is-holiday {
       gap: 7px;
       padding-left: 11px;
     }
@@ -404,6 +535,43 @@ function closePreview(e: Event) {
       height: 15px;
       margin: 0;
       color: #ffffff;
+    }
+
+    /* Several sale lines (the holiday deals and the boxes together): one pill,
+       and the lines take turns in it. All lines stand in the same cell, so the
+       pill is as wide as the longest line and does not change while they take
+       turns; a shorter line stands in the middle. */
+    &.is-turning {
+      display: inline-grid;
+      grid-template-columns: minmax(0, auto);
+      align-items: center;
+      justify-items: center;
+      gap: 0;
+      padding-left: 11px;
+      /* the line that leaves and the line that comes are cut at the edge of the pill */
+      overflow: hidden;
+    }
+
+    .tooltip-deals-line {
+      grid-area: 1 / 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      opacity: 0;
+
+      &.is-shown {
+        opacity: 1;
+      }
+
+      /* the new line rolls in from below while the old one rolls out at the top */
+      &.is-entering {
+        animation: ttSaleLineIn 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+      }
+
+      &.is-leaving {
+        animation: ttSaleLineOut 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+      }
     }
   }
 
@@ -521,9 +689,38 @@ function closePreview(e: Event) {
   }
 }
 
+/* The sale lines taking turns in the pill (`.tooltip-deals.is-turning`) */
+@keyframes ttSaleLineIn {
+  0% {
+    opacity: 0;
+    transform: translateY(170%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ttSaleLineOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-170%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tt-chat-tooltip .tooltip-deals,
   .tt-chat-tooltip .tooltip-deals .tooltip-deals-dot {
+    animation: none;
+  }
+
+  /* the lines still take turns, without the movement */
+  .tt-chat-tooltip .tooltip-deals .tooltip-deals-line.is-entering,
+  .tt-chat-tooltip .tooltip-deals .tooltip-deals-line.is-leaving {
     animation: none;
   }
 }
