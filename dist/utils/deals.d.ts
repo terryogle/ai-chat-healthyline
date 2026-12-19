@@ -14,8 +14,11 @@ export interface Deal {
     link: string;
     regularPrice: string;
     salePrice: string;
-    /** Set on items that are built into the widget instead of being sheet rows (see `src/data/boxes.ts`). */
-    kind?: 'box';
+    /**
+     * Set on items that are built into the widget instead of being sheet rows:
+     * a box (`src/data/boxes.ts`) or a holiday deal (`src/data/holidayDeals.ts`).
+     */
+    kind?: 'box' | 'holiday';
     /** Own last day (ISO `YYYY-MM-DD`); without it the deal stays through the end of its month. */
     endDate?: string;
     /** What is in the box, one item per line: shown inside the card as "What's included". */
@@ -106,7 +109,7 @@ export declare function buildDeals(csv: string[][] | null, gviz: GvizTable | nul
 export declare function hasDiscount(deal: Deal): boolean;
 /** Main price to display: the sale price, or the regular one if there is no sale price. */
 export declare function mainPrice(deal: Deal): string;
-/** Text of the link to an item: a box is called a box. */
+/** Text of the link to an item: a box is called a box; a holiday deal has the button of the store page. */
 export declare function viewLabel(deal: Deal): string;
 /** Asks the Shopify CDN for a smaller rendition; other hosts are left untouched. */
 export declare function sizedImageUrl(url: string, width: number): string;

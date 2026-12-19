@@ -8872,10 +8872,11 @@ class MessageProcessor {
     }
   }
 }
-const BOXES_TITLE = "Special Boxes";
+const BOXES_TITLE = "Gift Boxes";
 const BOXES_TAB_LABEL = "Boxes";
 const BOXES_START_DATE = "2026-12-04";
 const BOXES_END_DATE = "2026-12-31";
+const BOX_HOME_CARDS_IN_COLOR = false;
 const BOXES = [
   {
     handle: "silver-box",
@@ -8972,6 +8973,94 @@ const BOXES = [
       "ION50 Negative Ion Generator",
       "Energy Bracelet × 2 (1 steel + 1 silicone, random styles)"
     ]
+  }
+];
+const HOLIDAY_TITLE = "Holiday Deals";
+const HOLIDAY_START_DATE = "2026-12-18";
+const HOLIDAY_END_DATE = "2026-12-31";
+const FILES = "https://cdn.shopify.com/s/files/1/0639/6172/7028/files/";
+const PRODUCTS = "https://healthyline.com/products/";
+const HOLIDAY_DEALS = [
+  {
+    handle: "rainbow-mat-7428-3rd-edition-bogo",
+    link: `${PRODUCTS}rainbow-mat-7428-3rd-edition-bogo`,
+    name: "Rainbow Chakra Mat™ 7428 3rd edition",
+    offer: "Buy one, get one free",
+    image: `${FILES}Rainbow_Chakra_7428_BOGO_deal_2.webp?v=1797618497`,
+    price: "$1,800",
+    regularPrice: "$3,600"
+  },
+  {
+    handle: "amethyst-far-infrared-heating-mat-7428",
+    link: `${PRODUCTS}amethyst-far-infrared-heating-mat-7428`,
+    name: "Amethyst Mat 7428",
+    offer: "75% off",
+    image: `${FILES}American_Choice_Mat_7428_deal_1.webp?v=1797625018`,
+    price: "$200",
+    regularPrice: "$800"
+  },
+  {
+    handle: "taj-chair-4018-50-gift-card",
+    link: `${PRODUCTS}taj-chair-4018-50-gift-card`,
+    name: "TAJ Chair 4018",
+    offer: "20% off + $50 gift card for your next purchase",
+    image: `${FILES}TAJ_4018_Chair_deal_1.webp?v=1797622621`,
+    price: "$480",
+    regularPrice: "$600"
+  },
+  {
+    handle: "platinum-mat-3220-pemf-photon-gemstone-inframat-pro",
+    link: `${PRODUCTS}platinum-mat-3220-pemf-photon-gemstone-inframat-pro`,
+    name: "Platinum Mat™ 3220",
+    offer: "10% off",
+    image: `${FILES}Platinum_Mat_3220_deal_3.webp?v=1797624747`,
+    price: "$900",
+    regularPrice: "$1,000"
+  },
+  {
+    handle: "rainbow-mat-4020-3rd-edition-bogo",
+    link: `${PRODUCTS}rainbow-mat-4020-3rd-edition-bogo`,
+    name: "Rainbow Chakra Mat™ 4020 3rd edition",
+    offer: "Buy one, get one free",
+    image: `${FILES}Rainbow_Chakra_4020_BOGO_deal_4.webp?v=1797618952`,
+    price: "$810",
+    regularPrice: "$1,620"
+  },
+  {
+    handle: "tao-mat-7428-free-tao-chair-december",
+    link: `${PRODUCTS}tao-mat-7428-free-tao-chair-december`,
+    name: "TAO Mat™ Pro PLUS 7428 + TAO Chair 4018",
+    offer: "TAO Chair 4018 free",
+    image: `${FILES}TAO_7482_and_chair_deal_3.webp?v=1797623451`,
+    price: "$1,500",
+    regularPrice: "$2,050"
+  },
+  {
+    handle: "rainbow-chair-5318-bogo",
+    link: `${PRODUCTS}rainbow-chair-5318-bogo`,
+    name: "Rainbow Chakra Chair 5318 3rd edition",
+    offer: "Buy one, get one free",
+    image: `${FILES}Rainbow_Chakra_Chair_BOGO_deal_2.webp?v=1797619693`,
+    price: "$1,250",
+    regularPrice: "$2,500"
+  },
+  {
+    handle: "soft-mat-7428-bogo",
+    link: `${PRODUCTS}soft-mat-7428-bogo`,
+    name: "SOFT Mat™ Pro 7428",
+    offer: "Buy one, get one free",
+    image: `${FILES}SOFT_7428_Mat_bogo.webp?v=1797623227`,
+    price: "$950",
+    regularPrice: "$1,900"
+  },
+  {
+    handle: "rainbow-chair-5718-bogo",
+    link: `${PRODUCTS}rainbow-chair-5718-bogo`,
+    name: "Rainbow Chakra Chair 5718 3rd edition",
+    offer: "Buy one, get one free",
+    image: `${FILES}Rainbow_Chakra_Chair_BOGO_deal_3.webp?v=1797619693`,
+    price: "$1,300",
+    regularPrice: "$2,600"
   }
 ];
 const MAX_UNPACKED_BYTES = 32 * 1024 * 1024;
@@ -9650,7 +9739,8 @@ function mainPrice(deal) {
   return deal.salePrice || deal.regularPrice;
 }
 function viewLabel(deal) {
-  return deal.kind === "box" ? "View Box" : "View Deal";
+  if (deal.kind === "box") return "View Box";
+  return deal.kind === "holiday" ? "Shop Now" : "View Deal";
 }
 const SHOPIFY_CDN_IMAGE = /\/cdn\/shop\/|^https?:\/\/cdn\.shopify\.com\/s\/files\//i;
 function sizedImageUrl(url, width) {
@@ -9840,6 +9930,49 @@ function boxToDeal(box, store, startDate, endDate) {
     color: cleanColor(box.color) || void 0
   };
 }
+function shortUsd(price) {
+  return String(price || "").trim().replace(/\.00$/, "");
+}
+function priceNumber(price) {
+  const text2 = String(price || "").replace(/[^0-9.]/g, "");
+  return text2 === "" ? NaN : Number(text2);
+}
+function savePercent(price, regularPrice) {
+  const now = priceNumber(price);
+  const before = priceNumber(regularPrice);
+  if (!Number.isFinite(now) || !Number.isFinite(before) || before <= 0 || now < 0 || now >= before) return 0;
+  return Math.round((1 - now / before) * 100);
+}
+function saveBadge(price, regularPrice) {
+  const percent = savePercent(price, regularPrice);
+  return percent > 0 ? `Save ${percent}%` : "";
+}
+function largestSaving(deals) {
+  let largest = 0;
+  for (const deal of deals) {
+    const percent = savePercent(deal.salePrice, deal.regularPrice);
+    if (percent > largest) largest = percent;
+  }
+  return largest;
+}
+function holidayToDeal(deal, store, startDate, endDate) {
+  const live = store && store !== "gone" ? store : null;
+  const salePrice = live ? shortUsd(live.price) : deal.price;
+  const regularPrice = live ? shortUsd(live.regularPrice) : deal.regularPrice;
+  return {
+    id: `holiday-${deal.handle}`,
+    row: 0,
+    date: startDate,
+    endDate,
+    kind: "holiday",
+    name: deal.name.replace(/\s+/g, " ").trim(),
+    description: deal.offer.replace(/\s+/g, " ").trim(),
+    image: deal.image,
+    link: deal.link,
+    regularPrice,
+    salePrice
+  };
+}
 const DEFAULT_DEALS_SHEET_ID = "";
 const DEFAULT_DEALS_TIME_ZONE = "America/New_York";
 const DEFAULT_DEALS_LAUNCH_TIME = "09:00";
@@ -9848,6 +9981,8 @@ const DEFAULT_DEALS_TAB_LABEL = "Deals";
 const DEALS_PREVIEW_PARAM = "hl_deals_date";
 const DEALS_STYLES_MARK = "5";
 const DEALS_STYLES_PROPERTY = "--tt-chat-deals-styles";
+const OFFER_STYLES_MARK = "1";
+const OFFER_STYLES_PROPERTY = "--tt-chat-offer-styles";
 const STYLES_CHECK_DELAYS_MS = [60, 140, 300, 500, 1e3, 2e3, 3e3, 5e3, 8e3];
 const DEFAULT_REFRESH_SECONDS = 300;
 const MIN_REFRESH_SECONDS = 30;
@@ -9856,6 +9991,7 @@ const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1e3;
 const MIN_REQUEST_GAP_MS = 20 * 1e3;
 const BOXES_REFRESH_MS = 10 * 60 * 1e3;
 const BOXES_CACHE_KEY = "tt-chat-boxes:v1";
+const HOLIDAY_CACHE_KEY = "tt-chat-holiday:v1";
 const CACHE_KEY_PREFIX = "tt-chat-deals:v2:";
 const OLD_CACHE_KEY_PREFIXES = ["tt-chat-deals:v1:"];
 const SEEN_KEY = "tt-chat-deals-seen";
@@ -9865,6 +10001,9 @@ function emptyConfig() {
     boxes: true,
     boxesTitle: BOXES_TITLE,
     boxesTabLabel: BOXES_TAB_LABEL,
+    holiday: true,
+    holidayTitle: HOLIDAY_TITLE,
+    layout: "grid",
     sheetId: "",
     gid: "0",
     timeZone: DEFAULT_DEALS_TIME_ZONE,
@@ -9886,6 +10025,8 @@ const seenDay = /* @__PURE__ */ ref("");
 const runtimePreview = /* @__PURE__ */ ref(null);
 const stylesReady = /* @__PURE__ */ ref(false);
 const storeBoxes = /* @__PURE__ */ ref({});
+const offerStylesReady = /* @__PURE__ */ ref(false);
+const storeHoliday = /* @__PURE__ */ ref({});
 let lastSuccessAt = 0;
 let lastAttemptAt = 0;
 let inFlight = null;
@@ -9898,6 +10039,8 @@ let stylesLoadHandler = null;
 let lastSaleDay = "";
 let boxesCheckedAt = 0;
 let boxesInFlight = false;
+let holidayCheckedAt = 0;
+let holidayInFlight = false;
 const clock = computed(
   () => runtimePreview.value || config$1.value.previewClock || getWallClock(nowMs.value, config$1.value.timeZone)
 );
@@ -9954,8 +10097,39 @@ const endLabel = computed(() => {
   }
   return end ? formatShortDate(end) : "";
 });
+const holidayAll = computed(
+  () => config$1.value.holiday ? HOLIDAY_DEALS.map(
+    (deal) => holidayToDeal(deal, storeHoliday.value[deal.handle], HOLIDAY_START_DATE, HOLIDAY_END_DATE)
+  ) : []
+);
+const scheduledHoliday = computed(() => selectLiveDeals(holidayAll.value, clock.value, schedule.value));
+const liveHoliday = computed(() => {
+  if (!config$1.value.enabled || !stylesReady.value || !offerStylesReady.value) return [];
+  return scheduledHoliday.value.filter((deal) => storeHoliday.value[productHandle(deal.link)] !== "gone");
+});
+const hasHoliday = computed(() => liveHoliday.value.length > 0);
+const hasAny = computed(() => hasHoliday.value || liveDeals.value.length > 0);
+const offersLayout = computed(() => config$1.value.layout);
+const holidayTitle = computed(() => config$1.value.holidayTitle);
+const holidayEndLabel = computed(() => {
+  let end = "";
+  for (const deal of liveHoliday.value) {
+    const dealEnd = getDealEndDate(deal, schedule.value);
+    if (dealEnd > end) end = dealEnd;
+  }
+  return end ? formatShortDate(end) : "";
+});
+const holidayUpTo = computed(() => largestSaving(liveHoliday.value));
+const holidayUnseen = computed(() => hasHoliday.value && seenDay.value < HOLIDAY_START_DATE);
+const latestDrop = computed(() => {
+  const main = liveDeals.value.length > 0 && groups.value.length > 0 ? groups.value[0].date : "";
+  const holiday = hasHoliday.value ? HOLIDAY_START_DATE : "";
+  return holiday > main ? holiday : main;
+});
 const title = computed(() => boxesOnly.value ? config$1.value.boxesTitle : config$1.value.title);
-const tabLabel = computed(() => boxesOnly.value ? config$1.value.boxesTabLabel : config$1.value.tabLabel);
+const tabLabel = computed(
+  () => boxesOnly.value && !hasHoliday.value ? config$1.value.boxesTabLabel : config$1.value.tabLabel
+);
 const noun = computed(
   () => boxesOnly.value ? { one: "box", many: "boxes" } : { one: "deal", many: "deals" }
 );
@@ -9963,7 +10137,7 @@ const isEnabled = computed(() => config$1.value.enabled);
 const isPreview = computed(() => !!(runtimePreview.value || config$1.value.previewClock));
 const boxesUnseen = computed(() => liveBoxes.value.length > 0 && seenDay.value < BOXES_START_DATE);
 const hasUnseen = computed(
-  () => newTodayCount.value > 0 && seenDay.value !== saleDay.value || boxesUnseen.value
+  () => newTodayCount.value > 0 && seenDay.value !== saleDay.value || boxesUnseen.value || holidayUnseen.value
 );
 function cacheKey() {
   return `${CACHE_KEY_PREFIX}${config$1.value.sheetId}:${config$1.value.gid}`;
@@ -10045,6 +10219,34 @@ function writeBoxesCache(boxes) {
   } catch {
   }
 }
+function readHolidayCache() {
+  try {
+    const raw = window.localStorage.getItem(HOLIDAY_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) return null;
+    const record = parsed;
+    if (typeof record.at !== "number" || typeof record.deals !== "object" || record.deals === null) return null;
+    const age = Date.now() - record.at;
+    if (age < 0 || age > CACHE_MAX_AGE_MS) return null;
+    const saved = record.deals;
+    const deals = {};
+    for (const deal of HOLIDAY_DEALS) {
+      const value = saved[deal.handle];
+      if (value === "gone") deals[deal.handle] = "gone";
+      else if (isStoreBox(value)) deals[deal.handle] = value;
+    }
+    return { at: record.at, deals };
+  } catch {
+    return null;
+  }
+}
+function writeHolidayCache(deals) {
+  try {
+    window.localStorage.setItem(HOLIDAY_CACHE_KEY, JSON.stringify({ at: Date.now(), deals }));
+  } catch {
+  }
+}
 function refreshDeals(force = false) {
   const current = config$1.value;
   if (!current.enabled || !current.sheetId || typeof fetch !== "function") return Promise.resolve();
@@ -10104,16 +10306,48 @@ function refreshBoxes(force = false) {
     boxesInFlight = false;
   });
 }
+function refreshHoliday(force = false) {
+  const current = config$1.value;
+  if (!current.enabled || !current.holiday) return Promise.resolve();
+  if (typeof window === "undefined" || typeof fetch !== "function") return Promise.resolve();
+  if (holidayInFlight || scheduledHoliday.value.length === 0) return Promise.resolve();
+  if (!force && Date.now() - holidayCheckedAt < BOXES_REFRESH_MS) return Promise.resolve();
+  const deals = HOLIDAY_DEALS.filter((deal) => isOnStore(deal.link));
+  if (deals.length === 0 || !storeShowsUsd()) return Promise.resolve();
+  holidayInFlight = true;
+  holidayCheckedAt = Date.now();
+  return Promise.all(deals.map((deal) => fetchStoreBox(deal.handle))).then((answers) => {
+    const next = { ...storeHoliday.value };
+    let known = 0;
+    answers.forEach((answer, index) => {
+      if (answer === null) return;
+      next[deals[index].handle] = answer;
+      known += 1;
+    });
+    if (known > 0) {
+      storeHoliday.value = next;
+      writeHolidayCache(next);
+    }
+  }).catch(() => {
+  }).then(() => {
+    holidayInFlight = false;
+  });
+}
 function refreshAll(force = false) {
   refreshBoxes();
+  refreshHoliday();
   return refreshDeals(force);
 }
 function checkStyles() {
   if (stylesReady.value) return true;
   if (typeof document === "undefined" || typeof getComputedStyle !== "function") return false;
   try {
-    const mark = getComputedStyle(document.documentElement).getPropertyValue(DEALS_STYLES_PROPERTY).trim();
-    if (mark === DEALS_STYLES_MARK) stylesReady.value = true;
+    const style = getComputedStyle(document.documentElement);
+    const mark = style.getPropertyValue(DEALS_STYLES_PROPERTY).trim();
+    if (mark === DEALS_STYLES_MARK) {
+      offerStylesReady.value = style.getPropertyValue(OFFER_STYLES_PROPERTY).trim() === OFFER_STYLES_MARK;
+      stylesReady.value = true;
+    }
   } catch {
   }
   return stylesReady.value;
@@ -10200,11 +10434,14 @@ function buildConfig(options) {
   const refreshMs = Number.isFinite(refreshSeconds) && refreshSeconds > 0 ? Math.max(MIN_REFRESH_SECONDS, refreshSeconds) * 1e3 : 0;
   return {
     ...base2,
-    // The block is on when it has something to show: a sheet to read or the built-in boxes.
-    enabled: options.showDeals !== false && (!!sheetId || options.showBoxes !== false),
+    // The block is on when it has something to show: a sheet to read, the built-in boxes or the holiday deals.
+    enabled: options.showDeals !== false && (!!sheetId || options.showBoxes !== false || options.showHolidayDeals !== false),
     boxes: options.showBoxes !== false,
     boxesTitle: (options.boxesTitle || "").trim() || BOXES_TITLE,
     boxesTabLabel: (options.boxesTabLabel || "").trim() || BOXES_TAB_LABEL,
+    holiday: options.showHolidayDeals !== false,
+    holidayTitle: (options.holidayTitle || "").trim() || HOLIDAY_TITLE,
+    layout: options.dealsLayout === "list" ? "list" : "grid",
     sheetId,
     gid,
     timeZone: (options.dealsTimeZone || "").trim() || DEFAULT_DEALS_TIME_ZONE,
@@ -10247,6 +10484,12 @@ function startDeals(options) {
     boxesCheckedAt = savedBoxes.at;
   }
   refreshBoxes();
+  const savedHoliday = readHolidayCache();
+  if (savedHoliday) {
+    storeHoliday.value = savedHoliday.deals;
+    holidayCheckedAt = savedHoliday.at;
+  }
+  refreshHoliday();
   const freshMs = next.refreshMs > 0 ? next.refreshMs : DEFAULT_REFRESH_SECONDS * 1e3;
   let cacheIsFresh = false;
   if (sheetChanged) {
@@ -10271,6 +10514,7 @@ function startDeals(options) {
     if (!isPageVisible()) return;
     tick();
     refreshBoxes();
+    refreshHoliday();
     if (Date.now() - lastSuccessAt > freshMs) refreshDeals();
   };
   document.addEventListener("visibilitychange", visibilityHandler);
@@ -10287,6 +10531,7 @@ function setDealsPreviewDate(value) {
   runtimePreview.value = parsed;
   lastSaleDay = saleDay.value;
   refreshBoxes();
+  refreshHoliday();
   return true;
 }
 function markSeen() {
@@ -10321,7 +10566,22 @@ function useDeals() {
     hasUnseen,
     isPreview,
     markSeen,
-    refresh: refreshAll
+    refresh: refreshAll,
+    /** The holiday deals that are on screen, in the order of the store page. */
+    holidayDeals: liveHoliday,
+    hasHoliday,
+    holidayTitle,
+    holidayEndLabel,
+    /** The largest saving among them, in percent (0 = none). */
+    holidayUpTo,
+    /** Something of the block is live: the holiday deals, the boxes or the deals of a sheet. */
+    hasAny,
+    /** How the feed of the tab puts its cards: `'grid'` or `'list'` (option `dealsLayout`). */
+    offersLayout,
+    /** Launch day of the newest thing the launcher announces; '' while nothing is live. */
+    latestDrop,
+    /** The loaded stylesheet draws the cards of the offers (OfferCard.vue). */
+    offerCards: offerStylesReady
   };
 }
 const PREVIEW_MAX_CHARS = 160;
@@ -16139,29 +16399,29 @@ const VueMarkdown = /* @__PURE__ */ defineComponent((props) => {
 }, {
   props: ["source", "options", "plugins"]
 });
-const _hoisted_1$l = {
+const _hoisted_1$q = {
   key: 0,
   class: "bot-avatar-badge"
 };
-const _hoisted_2$i = { class: "tt-chat-message-bubble" };
-const _hoisted_3$f = { class: "tt-chat-message-content" };
-const _hoisted_4$d = {
+const _hoisted_2$k = { class: "tt-chat-message-bubble" };
+const _hoisted_3$h = { class: "tt-chat-message-content" };
+const _hoisted_4$f = {
   key: 0,
   class: "tt-chat-message-actions"
 };
-const _hoisted_5$b = ["onClick"];
-const _hoisted_6$a = {
+const _hoisted_5$d = ["onClick"];
+const _hoisted_6$b = {
   key: 2,
   class: "tt-chat-action-checkbox"
 };
-const _hoisted_7$8 = ["id"];
-const _hoisted_8$6 = ["for"];
-const _hoisted_9$6 = ["href"];
-const _hoisted_10$6 = {
+const _hoisted_7$9 = ["id"];
+const _hoisted_8$7 = ["for"];
+const _hoisted_9$7 = ["href"];
+const _hoisted_10$7 = {
   key: 1,
   class: "tt-chat-message-files"
 };
-const _sfc_main$l = /* @__PURE__ */ defineComponent({
+const _sfc_main$q = /* @__PURE__ */ defineComponent({
   __name: "ChatMessage",
   props: {
     message: {}
@@ -16188,16 +16448,16 @@ const _sfc_main$l = /* @__PURE__ */ defineComponent({
       return openBlock(), createElementBlock("div", {
         class: normalizeClass(["tt-chat-message", classes.value])
       }, [
-        __props.message.sender === "bot" ? (openBlock(), createElementBlock("div", _hoisted_1$l, [..._cache[1] || (_cache[1] = [
+        __props.message.sender === "bot" ? (openBlock(), createElementBlock("div", _hoisted_1$q, [..._cache[1] || (_cache[1] = [
           createBaseVNode("span", { class: "sparkle" }, "✦", -1)
         ])])) : createCommentVNode("", true),
-        createBaseVNode("div", _hoisted_2$i, [
-          createBaseVNode("div", _hoisted_3$f, [
+        createBaseVNode("div", _hoisted_2$k, [
+          createBaseVNode("div", _hoisted_3$h, [
             createVNode(unref(VueMarkdown), {
               source: __props.message.text
             }, null, 8, ["source"])
           ]),
-          hasActions.value ? (openBlock(), createElementBlock("div", _hoisted_4$d, [
+          hasActions.value ? (openBlock(), createElementBlock("div", _hoisted_4$f, [
             (openBlock(true), createElementBlock(Fragment, null, renderList(__props.message.actions, (action, index) => {
               return openBlock(), createElementBlock(Fragment, { key: index }, [
                 action.type === "button" ? (openBlock(), createElementBlock("button", {
@@ -16226,7 +16486,7 @@ const _sfc_main$l = /* @__PURE__ */ defineComponent({
                       y2: "3"
                     })
                   ], -1))
-                ], 8, _hoisted_5$b)) : action.type === "customer_auth" ? (openBlock(), createElementBlock("button", {
+                ], 8, _hoisted_5$d)) : action.type === "customer_auth" ? (openBlock(), createElementBlock("button", {
                   key: 1,
                   class: "tt-chat-action-button auth-action-btn",
                   onClick: _cache[0] || (_cache[0] = ($event) => emit2("openCustomerAuth"))
@@ -16250,12 +16510,12 @@ const _sfc_main$l = /* @__PURE__ */ defineComponent({
                     })
                   ], -1)),
                   createBaseVNode("span", null, toDisplayString(action.label || "Verify Account"), 1)
-                ])) : action.type === "checkbox" ? (openBlock(), createElementBlock("div", _hoisted_6$a, [
+                ])) : action.type === "checkbox" ? (openBlock(), createElementBlock("div", _hoisted_6$b, [
                   createBaseVNode("input", {
                     type: "checkbox",
                     id: "action-checkbox-" + index,
                     class: "custom-checkbox"
-                  }, null, 8, _hoisted_7$8),
+                  }, null, 8, _hoisted_7$9),
                   createBaseVNode("label", {
                     for: "action-checkbox-" + index
                   }, [
@@ -16265,13 +16525,13 @@ const _sfc_main$l = /* @__PURE__ */ defineComponent({
                       href: action.action,
                       target: "_blank",
                       rel: "noopener"
-                    }, "Details", 8, _hoisted_9$6)) : createCommentVNode("", true)
-                  ], 8, _hoisted_8$6)
+                    }, "Details", 8, _hoisted_9$7)) : createCommentVNode("", true)
+                  ], 8, _hoisted_8$7)
                 ])) : createCommentVNode("", true)
               ], 64);
             }), 128))
           ])) : createCommentVNode("", true),
-          __props.message.files && __props.message.files.length > 0 ? (openBlock(), createElementBlock("div", _hoisted_10$6, [
+          __props.message.files && __props.message.files.length > 0 ? (openBlock(), createElementBlock("div", _hoisted_10$7, [
             (openBlock(true), createElementBlock(Fragment, null, renderList(__props.message.files, (file) => {
               return openBlock(), createElementBlock("div", {
                 key: file.name,
@@ -16355,27 +16615,27 @@ const CATALOG_PRODUCTS = [
     link: "https://healthyline.com/products/rainbow-chakra-pemf-farinfrared-red-light-mat?variant=45749464137780"
   }
 ];
-const _hoisted_1$k = { class: "product-catalog" };
-const _hoisted_2$h = { class: "catalog-grid" };
-const _hoisted_3$e = {
+const _hoisted_1$p = { class: "product-catalog" };
+const _hoisted_2$j = { class: "catalog-grid" };
+const _hoisted_3$g = {
   key: 0,
   class: "catalog-empty"
 };
-const _hoisted_4$c = {
+const _hoisted_4$e = {
   key: 1,
   class: "catalog-empty"
 };
-const _hoisted_5$a = { class: "product-image-wrapper" };
-const _hoisted_6$9 = ["src", "alt"];
-const _hoisted_7$7 = { class: "product-category-badge" };
-const _hoisted_8$5 = { class: "product-info" };
-const _hoisted_9$5 = { class: "product-title" };
-const _hoisted_10$5 = { class: "desc-wrapper" };
+const _hoisted_5$c = { class: "product-image-wrapper" };
+const _hoisted_6$a = ["src", "alt"];
+const _hoisted_7$8 = { class: "product-category-badge" };
+const _hoisted_8$6 = { class: "product-info" };
+const _hoisted_9$6 = { class: "product-title" };
+const _hoisted_10$6 = { class: "desc-wrapper" };
 const _hoisted_11$5 = ["onClick"];
-const _hoisted_12$4 = { class: "product-actions" };
-const _hoisted_13$4 = ["onClick"];
-const _hoisted_14$4 = ["onClick"];
-const _sfc_main$k = /* @__PURE__ */ defineComponent({
+const _hoisted_12$5 = { class: "product-actions" };
+const _hoisted_13$5 = ["onClick"];
+const _hoisted_14$5 = ["onClick"];
+const _sfc_main$p = /* @__PURE__ */ defineComponent({
   __name: "ProductCatalog",
   emits: ["askQuestion", "compareSeries"],
   setup(__props, { emit: __emit }) {
@@ -16438,13 +16698,13 @@ const _sfc_main$k = /* @__PURE__ */ defineComponent({
       }
     }
     return (_ctx, _cache) => {
-      return openBlock(), createElementBlock("div", _hoisted_1$k, [
+      return openBlock(), createElementBlock("div", _hoisted_1$p, [
         _cache[6] || (_cache[6] = createStaticVNode('<div class="catalog-header" data-v-3b64ce66><div class="catalog-title-group" data-v-3b64ce66><div class="title-with-badge" data-v-3b64ce66><div class="title-icon-star" data-v-3b64ce66><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none" data-v-3b64ce66><path d="M12 2l2.4 7.2h7.6l-6.1 4.5 2.3 7.3-6.2-4.6-6.2 4.6 2.3-7.3-6.1-4.5h7.6z" data-v-3b64ce66></path></svg></div><div data-v-3b64ce66><h3 data-v-3b64ce66>Best Sellers</h3><p class="catalog-header-sub" data-v-3b64ce66>Featured HealthyLine Therapy Mats</p></div></div></div></div>', 1)),
-        createBaseVNode("div", _hoisted_2$h, [
-          isLoading.value ? (openBlock(), createElementBlock("div", _hoisted_3$e, [..._cache[1] || (_cache[1] = [
+        createBaseVNode("div", _hoisted_2$j, [
+          isLoading.value ? (openBlock(), createElementBlock("div", _hoisted_3$g, [..._cache[1] || (_cache[1] = [
             createBaseVNode("div", { class: "loading-spinner" }, null, -1),
             createBaseVNode("p", null, "Loading best sellers...", -1)
-          ])])) : filteredProducts.value.length === 0 ? (openBlock(), createElementBlock("div", _hoisted_4$c, [
+          ])])) : filteredProducts.value.length === 0 ? (openBlock(), createElementBlock("div", _hoisted_4$e, [
             _cache[2] || (_cache[2] = createBaseVNode("p", null, "No products found matching your filter.", -1)),
             createBaseVNode("button", {
               class: "reset-filter-btn",
@@ -16457,13 +16717,13 @@ const _sfc_main$k = /* @__PURE__ */ defineComponent({
               key: product.id,
               class: "product-card"
             }, [
-              createBaseVNode("div", _hoisted_5$a, [
+              createBaseVNode("div", _hoisted_5$c, [
                 createBaseVNode("img", {
                   src: product.image,
                   alt: product.name,
                   loading: "lazy"
-                }, null, 8, _hoisted_6$9),
-                createBaseVNode("span", _hoisted_7$7, toDisplayString(product.category), 1),
+                }, null, 8, _hoisted_6$a),
+                createBaseVNode("span", _hoisted_7$8, toDisplayString(product.category), 1),
                 _cache[3] || (_cache[3] = createBaseVNode("span", { class: "product-bestseller-badge" }, [
                   createBaseVNode("svg", {
                     xmlns: "http://www.w3.org/2000/svg",
@@ -16477,9 +16737,9 @@ const _sfc_main$k = /* @__PURE__ */ defineComponent({
                   createTextVNode(" Top Rated ")
                 ], -1))
               ]),
-              createBaseVNode("div", _hoisted_8$5, [
-                createBaseVNode("h4", _hoisted_9$5, toDisplayString(product.name), 1),
-                createBaseVNode("div", _hoisted_10$5, [
+              createBaseVNode("div", _hoisted_8$6, [
+                createBaseVNode("h4", _hoisted_9$6, toDisplayString(product.name), 1),
+                createBaseVNode("div", _hoisted_10$6, [
                   createBaseVNode("p", {
                     class: normalizeClass(["product-desc", { "is-collapsed": !expandedIds.value.has(product.id) && (((_a2 = product.description) == null ? void 0 : _a2.length) || 0) > 220 }])
                   }, toDisplayString(product.description), 3),
@@ -16489,7 +16749,7 @@ const _sfc_main$k = /* @__PURE__ */ defineComponent({
                     onClick: ($event) => toggleExpand(product.id)
                   }, toDisplayString(expandedIds.value.has(product.id) ? "Show less ▲" : "Read full description ▼"), 9, _hoisted_11$5)) : createCommentVNode("", true)
                 ]),
-                createBaseVNode("div", _hoisted_12$4, [
+                createBaseVNode("div", _hoisted_12$5, [
                   createBaseVNode("button", {
                     class: "btn-ask-question",
                     onClick: ($event) => handleAskQuestion(product),
@@ -16509,7 +16769,7 @@ const _sfc_main$k = /* @__PURE__ */ defineComponent({
                       createBaseVNode("path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" })
                     ], -1),
                     createBaseVNode("span", null, "Ask AI", -1)
-                  ])], 8, _hoisted_13$4),
+                  ])], 8, _hoisted_13$5),
                   product.link ? (openBlock(), createElementBlock("button", {
                     key: 0,
                     class: "btn-view-product",
@@ -16537,7 +16797,7 @@ const _sfc_main$k = /* @__PURE__ */ defineComponent({
                       })
                     ], -1),
                     createBaseVNode("span", null, "View Mat", -1)
-                  ])], 8, _hoisted_14$4)) : createCommentVNode("", true)
+                  ])], 8, _hoisted_14$5)) : createCommentVNode("", true)
                 ])
               ])
             ]);
@@ -16554,7 +16814,7 @@ const _export_sfc = (sfc, props) => {
   }
   return target;
 };
-const ProductCatalog = /* @__PURE__ */ _export_sfc(_sfc_main$k, [["__scopeId", "data-v-3b64ce66"]]);
+const ProductCatalog = /* @__PURE__ */ _export_sfc(_sfc_main$p, [["__scopeId", "data-v-3b64ce66"]]);
 const SPEC_DEFINITIONS = [
   {
     key: "farInfrared",
@@ -16788,26 +17048,26 @@ const HEALTHYLINE_SERIES = [
     highlights: ["Soft & Flexible Joint Wrapping", "Ultra Lightweight & Portable", "Jade & Tourmaline Discs", "Pure Far Infrared Therapy"]
   }
 ];
-const _hoisted_1$j = { class: "sticky-models-panel" };
-const _hoisted_2$g = { class: "models-header-grid" };
-const _hoisted_3$d = { class: "model-picker-card" };
-const _hoisted_4$b = { class: "model-image-preview" };
-const _hoisted_5$9 = ["src", "alt"];
-const _hoisted_6$8 = { class: "model-select-wrapper" };
-const _hoisted_7$6 = ["value"];
-const _hoisted_8$4 = ["src", "alt"];
-const _hoisted_9$4 = {
+const _hoisted_1$o = { class: "sticky-models-panel" };
+const _hoisted_2$i = { class: "models-header-grid" };
+const _hoisted_3$f = { class: "model-picker-card" };
+const _hoisted_4$d = { class: "model-image-preview" };
+const _hoisted_5$b = ["src", "alt"];
+const _hoisted_6$9 = { class: "model-select-wrapper" };
+const _hoisted_7$7 = ["value"];
+const _hoisted_8$5 = ["src", "alt"];
+const _hoisted_9$5 = {
   key: 1,
   class: "model-thumb-placeholder"
 };
-const _hoisted_10$4 = { class: "model-select-wrapper" };
+const _hoisted_10$5 = { class: "model-select-wrapper" };
 const _hoisted_11$4 = ["value"];
-const _hoisted_12$3 = {
+const _hoisted_12$4 = {
   key: "full-comparison",
   class: "split-comparison-view"
 };
-const _hoisted_13$3 = { class: "comparison-specs-list" };
-const _hoisted_14$3 = ["onClick"];
+const _hoisted_13$4 = { class: "comparison-specs-list" };
+const _hoisted_14$4 = ["onClick"];
 const _hoisted_15$3 = { class: "label-text-box" };
 const _hoisted_16$3 = { class: "spec-values-grid" };
 const _hoisted_17$3 = {
@@ -16838,20 +17098,20 @@ const _hoisted_25$1 = {
   class: "val-cross"
 };
 const _hoisted_26$1 = ["onClick"];
-const _hoisted_27$1 = { class: "label-text-box" };
+const _hoisted_27 = { class: "label-text-box" };
 const _hoisted_28 = { class: "spec-values-grid" };
 const _hoisted_29 = { class: "spec-val-cell" };
 const _hoisted_30 = { class: "val-string" };
 const _hoisted_31 = { class: "spec-val-cell" };
 const _hoisted_32 = { class: "val-string" };
 const _hoisted_33 = { class: "action-footer-grid" };
-const _hoisted_34 = { class: "series-card-action" };
+const _hoisted_34$1 = { class: "series-card-action" };
 const _hoisted_35$1 = { class: "series-card-action" };
 const _hoisted_36$1 = { class: "info-card-header" };
 const _hoisted_37$1 = { class: "info-title-group" };
 const _hoisted_38$1 = { class: "info-card-body" };
 const _hoisted_39$1 = { class: "info-card-footer" };
-const _sfc_main$j = /* @__PURE__ */ defineComponent({
+const _sfc_main$o = /* @__PURE__ */ defineComponent({
   __name: "SeriesComparison",
   props: {
     initialSeriesIdA: {},
@@ -16917,17 +17177,17 @@ const _sfc_main$j = /* @__PURE__ */ defineComponent({
           class: normalizeClass(["sticky-comparison-bar", { "is-scrolled": isScrolled.value }])
         }, [
           _cache[8] || (_cache[8] = createStaticVNode('<div class="comparison-header"><div class="comparison-title-row"><div class="title-with-icon"><div class="compare-icon-badge"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"></path><path d="M4 20L21 3"></path><path d="M21 16v5h-5"></path><path d="M15 15l6 6"></path><path d="M4 4l5 5"></path></svg></div><div><h3 class="compare-title">Compare HealthyLine Series</h3></div></div></div></div>', 1)),
-          createBaseVNode("div", _hoisted_1$j, [
-            createBaseVNode("div", _hoisted_2$g, [
-              createBaseVNode("div", _hoisted_3$d, [
-                createBaseVNode("div", _hoisted_4$b, [
+          createBaseVNode("div", _hoisted_1$o, [
+            createBaseVNode("div", _hoisted_2$i, [
+              createBaseVNode("div", _hoisted_3$f, [
+                createBaseVNode("div", _hoisted_4$d, [
                   createBaseVNode("img", {
                     src: seriesA.value.image,
                     alt: seriesA.value.name,
                     class: "model-thumb-img"
-                  }, null, 8, _hoisted_5$9)
+                  }, null, 8, _hoisted_5$b)
                 ]),
-                createBaseVNode("div", _hoisted_6$8, [
+                createBaseVNode("div", _hoisted_6$9, [
                   withDirectives(createBaseVNode("select", {
                     "onUpdate:modelValue": _cache[0] || (_cache[0] = ($event) => selectedIdA.value = $event),
                     class: "series-select-input",
@@ -16937,7 +17197,7 @@ const _sfc_main$j = /* @__PURE__ */ defineComponent({
                       return openBlock(), createElementBlock("option", {
                         key: "a-" + item.id,
                         value: item.id
-                      }, toDisplayString(item.name), 9, _hoisted_7$6);
+                      }, toDisplayString(item.name), 9, _hoisted_7$7);
                     }), 128))
                   ], 512), [
                     [vModelSelect, selectedIdA.value]
@@ -16958,7 +17218,7 @@ const _sfc_main$j = /* @__PURE__ */ defineComponent({
                     src: seriesB.value.image,
                     alt: seriesB.value.name,
                     class: "model-thumb-img"
-                  }, null, 8, _hoisted_8$4)) : (openBlock(), createElementBlock("div", _hoisted_9$4, [..._cache[6] || (_cache[6] = [
+                  }, null, 8, _hoisted_8$5)) : (openBlock(), createElementBlock("div", _hoisted_9$5, [..._cache[6] || (_cache[6] = [
                     createBaseVNode("svg", {
                       xmlns: "http://www.w3.org/2000/svg",
                       width: "22",
@@ -16988,7 +17248,7 @@ const _sfc_main$j = /* @__PURE__ */ defineComponent({
                     createBaseVNode("span", null, "Select 2nd Series", -1)
                   ])]))
                 ], 2),
-                createBaseVNode("div", _hoisted_10$4, [
+                createBaseVNode("div", _hoisted_10$5, [
                   withDirectives(createBaseVNode("select", {
                     "onUpdate:modelValue": _cache[1] || (_cache[1] = ($event) => selectedIdB.value = $event),
                     class: normalizeClass(["series-select-input", { "placeholder-selected": !selectedIdB.value }]),
@@ -17015,8 +17275,8 @@ const _sfc_main$j = /* @__PURE__ */ defineComponent({
         ], 2),
         createVNode(Transition, { name: "specs-dropdown" }, {
           default: withCtx(() => [
-            seriesB.value ? (openBlock(), createElementBlock("div", _hoisted_12$3, [
-              createBaseVNode("div", _hoisted_13$3, [
+            seriesB.value ? (openBlock(), createElementBlock("div", _hoisted_12$4, [
+              createBaseVNode("div", _hoisted_13$4, [
                 _cache[14] || (_cache[14] = createBaseVNode("div", { class: "spec-section-divider" }, [
                   createBaseVNode("span", null, "Core Technologies & Light")
                 ], -1)),
@@ -17064,7 +17324,7 @@ const _sfc_main$j = /* @__PURE__ */ defineComponent({
                           ])
                         ], -1))
                       ])
-                    ], 8, _hoisted_14$3),
+                    ], 8, _hoisted_14$4),
                     createBaseVNode("div", _hoisted_16$3, [
                       createBaseVNode("div", {
                         class: normalizeClass(["spec-val-cell", { positive: seriesA.value.specs[spec.key] === true }])
@@ -17185,7 +17445,7 @@ const _sfc_main$j = /* @__PURE__ */ defineComponent({
                       class: "spec-label-col",
                       onClick: ($event) => showSpecInfo(spec)
                     }, [
-                      createBaseVNode("div", _hoisted_27$1, [
+                      createBaseVNode("div", _hoisted_27, [
                         createBaseVNode("strong", null, toDisplayString(spec.label), 1),
                         _cache[13] || (_cache[13] = createBaseVNode("button", {
                           class: "info-bubble-btn",
@@ -17233,7 +17493,7 @@ const _sfc_main$j = /* @__PURE__ */ defineComponent({
                 }), 128))
               ]),
               createBaseVNode("div", _hoisted_33, [
-                createBaseVNode("div", _hoisted_34, [
+                createBaseVNode("div", _hoisted_34$1, [
                   createBaseVNode("button", {
                     class: "ask-btn",
                     onClick: _cache[2] || (_cache[2] = ($event) => handleAskAbout(seriesA.value))
@@ -17302,9 +17562,9 @@ const _sfc_main$j = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _hoisted_1$i = ["disabled"];
-const _hoisted_2$f = ["src"];
-const _hoisted_3$c = {
+const _hoisted_1$n = ["disabled"];
+const _hoisted_2$h = ["src"];
+const _hoisted_3$e = {
   key: 1,
   xmlns: "http://www.w3.org/2000/svg",
   width: "16",
@@ -17316,7 +17576,7 @@ const _hoisted_3$c = {
   "stroke-linecap": "round",
   "stroke-linejoin": "round"
 };
-const _sfc_main$i = /* @__PURE__ */ defineComponent({
+const _sfc_main$n = /* @__PURE__ */ defineComponent({
   __name: "ButtonSend",
   props: {
     disabled: { type: Boolean }
@@ -17340,7 +17600,7 @@ const _sfc_main$i = /* @__PURE__ */ defineComponent({
           src: customIcon.value,
           alt: "Send",
           class: "custom-send-icon"
-        }, null, 8, _hoisted_2$f)) : (openBlock(), createElementBlock("svg", _hoisted_3$c, [..._cache[1] || (_cache[1] = [
+        }, null, 8, _hoisted_2$h)) : (openBlock(), createElementBlock("svg", _hoisted_3$e, [..._cache[1] || (_cache[1] = [
           createBaseVNode("line", {
             x1: "22",
             y1: "2",
@@ -17349,26 +17609,26 @@ const _sfc_main$i = /* @__PURE__ */ defineComponent({
           }, null, -1),
           createBaseVNode("polygon", { points: "22 2 15 22 11 13 2 9 22 2" }, null, -1)
         ])]))
-      ], 8, _hoisted_1$i);
+      ], 8, _hoisted_1$n);
     };
   }
 });
-const _hoisted_1$h = { class: "tt-chat-input-wrapper" };
-const _hoisted_2$e = {
+const _hoisted_1$m = { class: "tt-chat-input-wrapper" };
+const _hoisted_2$g = {
   key: 0,
   class: "tt-chat-files-preview"
 };
-const _hoisted_3$b = { class: "tt-chat-input-inner" };
-const _hoisted_4$a = ["placeholder"];
-const _hoisted_5$8 = { class: "tt-chat-input-controls" };
-const _hoisted_6$7 = ["disabled"];
-const _hoisted_7$5 = {
+const _hoisted_3$d = { class: "tt-chat-input-inner" };
+const _hoisted_4$c = ["placeholder"];
+const _hoisted_5$a = { class: "tt-chat-input-controls" };
+const _hoisted_6$8 = ["disabled"];
+const _hoisted_7$6 = {
   key: 1,
   for: "file-upload",
   class: "tt-chat-file-button",
   title: "Attach file"
 };
-const _sfc_main$h = /* @__PURE__ */ defineComponent({
+const _sfc_main$m = /* @__PURE__ */ defineComponent({
   __name: "ChatInput",
   emits: ["send"],
   setup(__props, { emit: __emit }) {
@@ -17420,8 +17680,8 @@ const _sfc_main$h = /* @__PURE__ */ defineComponent({
       textarea.style.height = `${Math.min(textarea.scrollHeight, 120)}px`;
     }
     return (_ctx, _cache) => {
-      return openBlock(), createElementBlock("div", _hoisted_1$h, [
-        files.value && files.value.length > 0 ? (openBlock(), createElementBlock("div", _hoisted_2$e, [
+      return openBlock(), createElementBlock("div", _hoisted_1$m, [
+        files.value && files.value.length > 0 ? (openBlock(), createElementBlock("div", _hoisted_2$g, [
           (openBlock(true), createElementBlock(Fragment, null, renderList(Array.from(files.value), (file, index) => {
             return openBlock(), createElementBlock("div", {
               key: index,
@@ -17443,7 +17703,7 @@ const _sfc_main$h = /* @__PURE__ */ defineComponent({
             ]);
           }), 128))
         ])) : createCommentVNode("", true),
-        createBaseVNode("div", _hoisted_3$b, [
+        createBaseVNode("div", _hoisted_3$d, [
           withDirectives(createBaseVNode("textarea", {
             ref_key: "textareaRef",
             ref: textareaRef,
@@ -17452,10 +17712,10 @@ const _sfc_main$h = /* @__PURE__ */ defineComponent({
             rows: "1",
             onKeydown,
             onInput: adjustHeight
-          }, null, 40, _hoisted_4$a), [
+          }, null, 40, _hoisted_4$c), [
             [vModelText, input.value]
           ]),
-          createBaseVNode("div", _hoisted_5$8, [
+          createBaseVNode("div", _hoisted_5$a, [
             allowFileUploads.value ? (openBlock(), createElementBlock("input", {
               key: 0,
               type: "file",
@@ -17463,8 +17723,8 @@ const _sfc_main$h = /* @__PURE__ */ defineComponent({
               onChange: handleFileInput,
               disabled: unref(waitingForResponse),
               class: "tt-chat-file-input"
-            }, null, 40, _hoisted_6$7)) : createCommentVNode("", true),
-            allowFileUploads.value ? (openBlock(), createElementBlock("label", _hoisted_7$5, [..._cache[2] || (_cache[2] = [
+            }, null, 40, _hoisted_6$8)) : createCommentVNode("", true),
+            allowFileUploads.value ? (openBlock(), createElementBlock("label", _hoisted_7$6, [..._cache[2] || (_cache[2] = [
               createBaseVNode("svg", {
                 xmlns: "http://www.w3.org/2000/svg",
                 width: "18",
@@ -17479,7 +17739,7 @@ const _sfc_main$h = /* @__PURE__ */ defineComponent({
                 createBaseVNode("path", { d: "M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" })
               ], -1)
             ])])) : createCommentVNode("", true),
-            createVNode(_sfc_main$i, {
+            createVNode(_sfc_main$n, {
               onClick: onSubmit,
               disabled: isSubmitDisabled.value
             }, null, 8, ["disabled"])
@@ -17489,14 +17749,14 @@ const _sfc_main$h = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _hoisted_1$g = { class: "tt-chat-privacy" };
-const _hoisted_2$d = { class: "tt-chat-privacy-message" };
-const _hoisted_3$a = ["href"];
-const _hoisted_4$9 = { class: "tt-chat-privacy-options" };
-const _hoisted_5$7 = { class: "tt-chat-privacy-option" };
-const _hoisted_6$6 = { class: "tt-chat-privacy-option" };
-const _hoisted_7$4 = ["disabled"];
-const _sfc_main$g = /* @__PURE__ */ defineComponent({
+const _hoisted_1$l = { class: "tt-chat-privacy" };
+const _hoisted_2$f = { class: "tt-chat-privacy-message" };
+const _hoisted_3$c = ["href"];
+const _hoisted_4$b = { class: "tt-chat-privacy-options" };
+const _hoisted_5$9 = { class: "tt-chat-privacy-option" };
+const _hoisted_6$7 = { class: "tt-chat-privacy-option" };
+const _hoisted_7$5 = ["disabled"];
+const _sfc_main$l = /* @__PURE__ */ defineComponent({
   __name: "ConfirmPrivacy",
   props: {
     privacyUrl: {}
@@ -17509,18 +17769,18 @@ const _sfc_main$g = /* @__PURE__ */ defineComponent({
       emit2("confirm", selectedOption.value === "accept");
     }
     return (_ctx, _cache) => {
-      return openBlock(), createElementBlock("div", _hoisted_1$g, [
-        createBaseVNode("div", _hoisted_2$d, [
+      return openBlock(), createElementBlock("div", _hoisted_1$l, [
+        createBaseVNode("div", _hoisted_2$f, [
           _cache[2] || (_cache[2] = createTextVNode(" Per contattarla è necessario accettare l'utilizzo dei dati secondo la nostra ", -1)),
           __props.privacyUrl ? (openBlock(), createElementBlock("a", {
             key: 0,
             href: __props.privacyUrl,
             target: "_blank",
             rel: "noopener"
-          }, "privacy policy", 8, _hoisted_3$a)) : createCommentVNode("", true)
+          }, "privacy policy", 8, _hoisted_3$c)) : createCommentVNode("", true)
         ]),
-        createBaseVNode("div", _hoisted_4$9, [
-          createBaseVNode("div", _hoisted_5$7, [
+        createBaseVNode("div", _hoisted_4$b, [
+          createBaseVNode("div", _hoisted_5$9, [
             withDirectives(createBaseVNode("input", {
               type: "radio",
               id: "privacy-accept",
@@ -17532,7 +17792,7 @@ const _sfc_main$g = /* @__PURE__ */ defineComponent({
             ]),
             _cache[3] || (_cache[3] = createBaseVNode("label", { for: "privacy-accept" }, "Accetta", -1))
           ]),
-          createBaseVNode("div", _hoisted_6$6, [
+          createBaseVNode("div", _hoisted_6$7, [
             withDirectives(createBaseVNode("input", {
               type: "radio",
               id: "privacy-refuse",
@@ -17549,7 +17809,7 @@ const _sfc_main$g = /* @__PURE__ */ defineComponent({
           class: "tt-chat-privacy-button",
           onClick: handleConfirm,
           disabled: !selectedOption.value
-        }, " Conferma scelta ", 8, _hoisted_7$4)
+        }, " Conferma scelta ", 8, _hoisted_7$5)
       ]);
     };
   }
@@ -18323,10 +18583,10 @@ function ve(e, t, s, n, l, i) {
   ], 10, he);
 }
 const Ce = /* @__PURE__ */ S(de, [["render", ve]]);
-const _hoisted_1$f = { class: "tt-chat-province" };
-const _hoisted_2$c = { class: "tt-chat-province-select" };
-const _hoisted_3$9 = ["disabled"];
-const _sfc_main$f = /* @__PURE__ */ defineComponent({
+const _hoisted_1$k = { class: "tt-chat-province" };
+const _hoisted_2$e = { class: "tt-chat-province-select" };
+const _hoisted_3$b = ["disabled"];
+const _sfc_main$k = /* @__PURE__ */ defineComponent({
   __name: "SelectProvince",
   emits: ["select"],
   setup(__props, { emit: __emit }) {
@@ -18450,9 +18710,9 @@ const _sfc_main$f = /* @__PURE__ */ defineComponent({
       }
     }
     return (_ctx, _cache) => {
-      return openBlock(), createElementBlock("div", _hoisted_1$f, [
+      return openBlock(), createElementBlock("div", _hoisted_1$k, [
         _cache[1] || (_cache[1] = createBaseVNode("div", { class: "tt-chat-province-message" }, " Seleziona la tua provincia: ", -1)),
-        createBaseVNode("div", _hoisted_2$c, [
+        createBaseVNode("div", _hoisted_2$e, [
           createVNode(unref(Ce), {
             modelValue: selectedProvince.value,
             "onUpdate:modelValue": _cache[0] || (_cache[0] = ($event) => selectedProvince.value = $event),
@@ -18470,7 +18730,7 @@ const _sfc_main$f = /* @__PURE__ */ defineComponent({
           class: "tt-chat-province-button",
           onClick: handleConfirm,
           disabled: !selectedProvince.value
-        }, " Conferma selezione ", 8, _hoisted_3$9)
+        }, " Conferma selezione ", 8, _hoisted_3$b)
       ]);
     };
   }
@@ -27012,11 +27272,11 @@ const co = ({
 Object.entries(So).forEach(([e, t]) => {
   e !== "default" && (qn[e] = t);
 });
-const _hoisted_1$e = { class: "tt-chat-datepicker" };
-const _hoisted_2$b = { class: "tt-chat-datepicker-message" };
-const _hoisted_3$8 = { class: "tt-chat-datepicker-input" };
-const _hoisted_4$8 = ["disabled"];
-const _sfc_main$e = /* @__PURE__ */ defineComponent({
+const _hoisted_1$j = { class: "tt-chat-datepicker" };
+const _hoisted_2$d = { class: "tt-chat-datepicker-message" };
+const _hoisted_3$a = { class: "tt-chat-datepicker-input" };
+const _hoisted_4$a = ["disabled"];
+const _sfc_main$j = /* @__PURE__ */ defineComponent({
   __name: "Datepicker",
   props: {
     label: {}
@@ -27032,9 +27292,9 @@ const _sfc_main$e = /* @__PURE__ */ defineComponent({
       }
     }
     return (_ctx, _cache) => {
-      return openBlock(), createElementBlock("div", _hoisted_1$e, [
-        createBaseVNode("div", _hoisted_2$b, toDisplayString(__props.label || "Seleziona una data:"), 1),
-        createBaseVNode("div", _hoisted_3$8, [
+      return openBlock(), createElementBlock("div", _hoisted_1$j, [
+        createBaseVNode("div", _hoisted_2$d, toDisplayString(__props.label || "Seleziona una data:"), 1),
+        createBaseVNode("div", _hoisted_3$a, [
           createVNode(unref(qn), {
             modelValue: selectedDate.value,
             "onUpdate:modelValue": _cache[0] || (_cache[0] = ($event) => selectedDate.value = $event),
@@ -27052,7 +27312,7 @@ const _sfc_main$e = /* @__PURE__ */ defineComponent({
           class: "tt-chat-datepicker-button",
           onClick: handleConfirm,
           disabled: !selectedDate.value
-        }, " Conferma data ", 8, _hoisted_4$8)
+        }, " Conferma data ", 8, _hoisted_4$a)
       ]);
     };
   }
@@ -37404,12 +37664,12 @@ var intlTelInputWithUtils = { exports: {} };
 })(intlTelInputWithUtils);
 var intlTelInputWithUtilsExports = intlTelInputWithUtils.exports;
 const intlTelInput = /* @__PURE__ */ getDefaultExportFromCjs(intlTelInputWithUtilsExports);
-const _hoisted_1$d = { class: "tt-chat-input-component" };
-const _hoisted_2$a = { class: "tt-chat-input-component-message" };
-const _hoisted_3$7 = { class: "tt-chat-input-component-field" };
-const _hoisted_4$7 = ["type", "placeholder"];
-const _hoisted_5$6 = ["disabled"];
-const _sfc_main$d = /* @__PURE__ */ defineComponent({
+const _hoisted_1$i = { class: "tt-chat-input-component" };
+const _hoisted_2$c = { class: "tt-chat-input-component-message" };
+const _hoisted_3$9 = { class: "tt-chat-input-component-field" };
+const _hoisted_4$9 = ["type", "placeholder"];
+const _hoisted_5$8 = ["disabled"];
+const _sfc_main$i = /* @__PURE__ */ defineComponent({
   __name: "SpecialInput",
   props: {
     inputType: {},
@@ -37505,9 +37765,9 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
       }
     });
     return (_ctx, _cache) => {
-      return openBlock(), createElementBlock("div", _hoisted_1$d, [
-        createBaseVNode("div", _hoisted_2$a, toDisplayString(__props.label || "Inserisci le informazioni richieste:"), 1),
-        createBaseVNode("div", _hoisted_3$7, [
+      return openBlock(), createElementBlock("div", _hoisted_1$i, [
+        createBaseVNode("div", _hoisted_2$c, toDisplayString(__props.label || "Inserisci le informazioni richieste:"), 1),
+        createBaseVNode("div", _hoisted_3$9, [
           htmlInputType.value === "tel" ? withDirectives((openBlock(), createElementBlock("input", {
             key: 0,
             ref_key: "inputRef",
@@ -37525,7 +37785,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
             placeholder: placeholder.value,
             onKeypress: handleKeyPress,
             class: normalizeClass(["tt-chat-input-component-input", { "invalid": inputValue.value && !isValid2.value }])
-          }, null, 42, _hoisted_4$7)), [
+          }, null, 42, _hoisted_4$9)), [
             [vModelDynamic, inputValue.value]
           ])
         ]),
@@ -37533,40 +37793,40 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
           class: "tt-chat-input-component-button",
           onClick: handleSubmit,
           disabled: !isValid2.value
-        }, " Conferma ", 8, _hoisted_5$6)
+        }, " Conferma ", 8, _hoisted_5$8)
       ]);
     };
   }
 });
-const _hoisted_1$c = { class: "order-auth-card" };
-const _hoisted_2$9 = { class: "card-header" };
-const _hoisted_3$6 = {
+const _hoisted_1$h = { class: "order-auth-card" };
+const _hoisted_2$b = { class: "card-header" };
+const _hoisted_3$8 = {
   key: 0,
   class: "feedback-banner error-banner"
 };
-const _hoisted_4$6 = {
+const _hoisted_4$8 = {
   key: 1,
   class: "feedback-banner info-banner"
 };
-const _hoisted_5$5 = { class: "form-group" };
-const _hoisted_6$5 = ["disabled"];
-const _hoisted_7$3 = ["disabled"];
-const _hoisted_8$3 = {
+const _hoisted_5$7 = { class: "form-group" };
+const _hoisted_6$6 = ["disabled"];
+const _hoisted_7$4 = ["disabled"];
+const _hoisted_8$4 = {
   key: 0,
   class: "btn-content"
 };
-const _hoisted_9$3 = {
+const _hoisted_9$4 = {
   key: 1,
   class: "btn-content"
 };
-const _hoisted_10$3 = { class: "card-subtitle" };
+const _hoisted_10$4 = { class: "card-subtitle" };
 const _hoisted_11$3 = ["onUpdate:modelValue", "disabled", "onInput", "onKeydown"];
-const _hoisted_12$2 = ["disabled"];
-const _hoisted_13$2 = {
+const _hoisted_12$3 = ["disabled"];
+const _hoisted_13$3 = {
   key: 0,
   class: "btn-content"
 };
-const _hoisted_14$2 = {
+const _hoisted_14$3 = {
   key: 1,
   class: "btn-content"
 };
@@ -37576,7 +37836,7 @@ const _hoisted_17$2 = {
   key: 1,
   class: "resend-timer"
 };
-const _sfc_main$c = /* @__PURE__ */ defineComponent({
+const _sfc_main$h = /* @__PURE__ */ defineComponent({
   __name: "OrderAuthCard",
   emits: ["submit", "cancel"],
   setup(__props, { emit: __emit }) {
@@ -37755,8 +38015,8 @@ const _sfc_main$c = /* @__PURE__ */ defineComponent({
       }
     }
     return (_ctx, _cache) => {
-      return openBlock(), createElementBlock("div", _hoisted_1$c, [
-        createBaseVNode("div", _hoisted_2$9, [
+      return openBlock(), createElementBlock("div", _hoisted_1$h, [
+        createBaseVNode("div", _hoisted_2$b, [
           createBaseVNode("button", {
             class: "back-link",
             onClick: handleBack
@@ -37783,7 +38043,7 @@ const _sfc_main$c = /* @__PURE__ */ defineComponent({
             createBaseVNode("span", null, toDisplayString(step.value === "otp" ? "Change email" : "Back"), 1)
           ])
         ]),
-        errorMessage.value ? (openBlock(), createElementBlock("div", _hoisted_3$6, [
+        errorMessage.value ? (openBlock(), createElementBlock("div", _hoisted_3$8, [
           _cache[2] || (_cache[2] = createBaseVNode("svg", {
             class: "banner-icon",
             xmlns: "http://www.w3.org/2000/svg",
@@ -37816,7 +38076,7 @@ const _sfc_main$c = /* @__PURE__ */ defineComponent({
           ], -1)),
           createBaseVNode("span", null, toDisplayString(errorMessage.value), 1)
         ])) : createCommentVNode("", true),
-        infoMessage.value && step.value === "otp" ? (openBlock(), createElementBlock("div", _hoisted_4$6, [
+        infoMessage.value && step.value === "otp" ? (openBlock(), createElementBlock("div", _hoisted_4$8, [
           _cache[3] || (_cache[3] = createBaseVNode("svg", {
             class: "banner-icon",
             xmlns: "http://www.w3.org/2000/svg",
@@ -37837,7 +38097,7 @@ const _sfc_main$c = /* @__PURE__ */ defineComponent({
         step.value === "input" ? (openBlock(), createElementBlock(Fragment, { key: 2 }, [
           _cache[7] || (_cache[7] = createBaseVNode("h3", { class: "card-title" }, "Existing customer?", -1)),
           _cache[8] || (_cache[8] = createBaseVNode("p", { class: "card-hint" }, " Enter your purchase email. We will send a secure verification code to check your order status. ", -1)),
-          createBaseVNode("div", _hoisted_5$5, [
+          createBaseVNode("div", _hoisted_5$7, [
             _cache[4] || (_cache[4] = createBaseVNode("label", { class: "form-label" }, "Your email", -1)),
             withDirectives(createBaseVNode("input", {
               "onUpdate:modelValue": _cache[0] || (_cache[0] = ($event) => email.value = $event),
@@ -37847,7 +38107,7 @@ const _sfc_main$c = /* @__PURE__ */ defineComponent({
               disabled: isLoading.value,
               onKeyup: withKeys(handleSendOtp, ["enter"]),
               autofocus: ""
-            }, null, 40, _hoisted_6$5), [
+            }, null, 40, _hoisted_6$6), [
               [vModelText, email.value]
             ])
           ]),
@@ -37856,7 +38116,7 @@ const _sfc_main$c = /* @__PURE__ */ defineComponent({
             disabled: !canSubmitInput.value,
             onClick: handleSendOtp
           }, [
-            isLoading.value ? (openBlock(), createElementBlock("span", _hoisted_8$3, [..._cache[5] || (_cache[5] = [
+            isLoading.value ? (openBlock(), createElementBlock("span", _hoisted_8$4, [..._cache[5] || (_cache[5] = [
               createBaseVNode("svg", {
                 class: "spinner-icon",
                 xmlns: "http://www.w3.org/2000/svg",
@@ -37872,7 +38132,7 @@ const _sfc_main$c = /* @__PURE__ */ defineComponent({
                 createBaseVNode("path", { d: "M21 12a9 9 0 1 1-6.219-8.56" })
               ], -1),
               createTextVNode(" Sending code... ", -1)
-            ])])) : (openBlock(), createElementBlock("span", _hoisted_9$3, [..._cache[6] || (_cache[6] = [
+            ])])) : (openBlock(), createElementBlock("span", _hoisted_9$4, [..._cache[6] || (_cache[6] = [
               createTextVNode(" Send Verification Code ", -1),
               createBaseVNode("svg", {
                 xmlns: "http://www.w3.org/2000/svg",
@@ -37894,10 +38154,10 @@ const _sfc_main$c = /* @__PURE__ */ defineComponent({
                 createBaseVNode("polyline", { points: "12 5 19 12 12 19" })
               ], -1)
             ])]))
-          ], 8, _hoisted_7$3)
+          ], 8, _hoisted_7$4)
         ], 64)) : (openBlock(), createElementBlock(Fragment, { key: 3 }, [
           _cache[13] || (_cache[13] = createBaseVNode("h3", { class: "card-title" }, "Enter Verification Code", -1)),
-          createBaseVNode("p", _hoisted_10$3, [
+          createBaseVNode("p", _hoisted_10$4, [
             _cache[9] || (_cache[9] = createTextVNode(" Please enter the 6-digit code sent to ", -1)),
             createBaseVNode("strong", null, toDisplayString(email.value), 1)
           ]),
@@ -37929,7 +38189,7 @@ const _sfc_main$c = /* @__PURE__ */ defineComponent({
             disabled: !isOtpValid.value || isLoading.value,
             onClick: handleVerifyOtp
           }, [
-            isLoading.value ? (openBlock(), createElementBlock("span", _hoisted_13$2, [..._cache[10] || (_cache[10] = [
+            isLoading.value ? (openBlock(), createElementBlock("span", _hoisted_13$3, [..._cache[10] || (_cache[10] = [
               createBaseVNode("svg", {
                 class: "spinner-icon",
                 xmlns: "http://www.w3.org/2000/svg",
@@ -37945,7 +38205,7 @@ const _sfc_main$c = /* @__PURE__ */ defineComponent({
                 createBaseVNode("path", { d: "M21 12a9 9 0 1 1-6.219-8.56" })
               ], -1),
               createTextVNode(" Verifying code... ", -1)
-            ])])) : (openBlock(), createElementBlock("span", _hoisted_14$2, [..._cache[11] || (_cache[11] = [
+            ])])) : (openBlock(), createElementBlock("span", _hoisted_14$3, [..._cache[11] || (_cache[11] = [
               createTextVNode(" Verify & View Orders ", -1),
               createBaseVNode("svg", {
                 xmlns: "http://www.w3.org/2000/svg",
@@ -37967,7 +38227,7 @@ const _sfc_main$c = /* @__PURE__ */ defineComponent({
                 createBaseVNode("polyline", { points: "12 5 19 12 12 19" })
               ], -1)
             ])]))
-          ], 8, _hoisted_12$2),
+          ], 8, _hoisted_12$3),
           createBaseVNode("div", _hoisted_15$2, [
             _cache[12] || (_cache[12] = createTextVNode(" Didn't receive code? ", -1)),
             resendCooldown.value === 0 ? (openBlock(), createElementBlock("button", {
@@ -37982,13 +38242,13 @@ const _sfc_main$c = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const OrderAuthCard = /* @__PURE__ */ _export_sfc(_sfc_main$c, [["__scopeId", "data-v-8b39d8ee"]]);
-const _hoisted_1$b = ["aria-label"];
-const _hoisted_2$8 = {
+const OrderAuthCard = /* @__PURE__ */ _export_sfc(_sfc_main$h, [["__scopeId", "data-v-b4a9a9f6"]]);
+const _hoisted_1$g = ["aria-label"];
+const _hoisted_2$a = {
   class: "tt-deal-includes-list",
   role: "list"
 };
-const _sfc_main$b = /* @__PURE__ */ defineComponent({
+const _sfc_main$g = /* @__PURE__ */ defineComponent({
   __name: "DealIncludes",
   props: {
     name: {},
@@ -38008,7 +38268,7 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
           class: "tt-deal-includes-title",
           "aria-hidden": "true"
         }, "What’s included", -1)),
-        createBaseVNode("div", _hoisted_2$8, [
+        createBaseVNode("div", _hoisted_2$a, [
           (openBlock(true), createElementBlock(Fragment, null, renderList(__props.items, (item, index) => {
             return openBlock(), createElementBlock("div", {
               key: index,
@@ -38017,12 +38277,12 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
             }, toDisplayString(onScreen(item)), 1);
           }), 128))
         ])
-      ], 8, _hoisted_1$b);
+      ], 8, _hoisted_1$g);
     };
   }
 });
-const _hoisted_1$a = ["src", "alt"];
-const _hoisted_2$7 = {
+const _hoisted_1$f = ["src", "alt"];
+const _hoisted_2$9 = {
   key: 1,
   class: "tt-deal-image-placeholder",
   xmlns: "http://www.w3.org/2000/svg",
@@ -38034,7 +38294,7 @@ const _hoisted_2$7 = {
   "stroke-linejoin": "round",
   "aria-hidden": "true"
 };
-const _sfc_main$a = /* @__PURE__ */ defineComponent({
+const _sfc_main$f = /* @__PURE__ */ defineComponent({
   __name: "DealImage",
   props: {
     src: {},
@@ -38070,7 +38330,7 @@ const _sfc_main$a = /* @__PURE__ */ defineComponent({
           decoding: "async",
           draggable: "false",
           onError: handleError2
-        }, null, 40, _hoisted_1$a)) : (openBlock(), createElementBlock("svg", _hoisted_2$7, [..._cache[0] || (_cache[0] = [
+        }, null, 40, _hoisted_1$f)) : (openBlock(), createElementBlock("svg", _hoisted_2$9, [..._cache[0] || (_cache[0] = [
           createBaseVNode("path", { d: "M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" }, null, -1),
           createBaseVNode("line", {
             x1: "7",
@@ -38083,23 +38343,23 @@ const _sfc_main$a = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _hoisted_1$9 = { class: "tt-deal-row-text" };
-const _hoisted_2$6 = { class: "tt-deal-row-title" };
-const _hoisted_3$5 = {
+const _hoisted_1$e = { class: "tt-deal-row-text" };
+const _hoisted_2$8 = { class: "tt-deal-row-title" };
+const _hoisted_3$7 = {
   key: 0,
   class: "tt-deal-row-desc"
 };
-const _hoisted_4$5 = ["aria-label"];
-const _hoisted_5$4 = {
+const _hoisted_4$7 = ["aria-label"];
+const _hoisted_5$6 = {
   class: "tt-deal-price",
   "aria-hidden": "true"
 };
-const _hoisted_6$4 = {
+const _hoisted_6$5 = {
   key: 0,
   class: "tt-deal-old-price",
   "aria-hidden": "true"
 };
-const _sfc_main$9 = /* @__PURE__ */ defineComponent({
+const _sfc_main$e = /* @__PURE__ */ defineComponent({
   __name: "DealRow",
   props: {
     deal: {}
@@ -38118,14 +38378,14 @@ const _sfc_main$9 = /* @__PURE__ */ defineComponent({
         class: ["tt-deal-row", { "is-link": !!__props.deal.link }]
       }, linkAttrs(__props.deal)), {
         default: withCtx(() => [
-          createVNode(_sfc_main$a, {
+          createVNode(_sfc_main$f, {
             class: "tt-deal-row-thumb",
             src: __props.deal.image,
             width: 160
           }, null, 8, ["src"]),
-          createBaseVNode("span", _hoisted_1$9, [
-            createBaseVNode("span", _hoisted_2$6, toDisplayString(__props.deal.name), 1),
-            __props.deal.description ? (openBlock(), createElementBlock("span", _hoisted_3$5, toDisplayString(__props.deal.description), 1)) : createCommentVNode("", true)
+          createBaseVNode("span", _hoisted_1$e, [
+            createBaseVNode("span", _hoisted_2$8, toDisplayString(__props.deal.name), 1),
+            __props.deal.description ? (openBlock(), createElementBlock("span", _hoisted_3$7, toDisplayString(__props.deal.description), 1)) : createCommentVNode("", true)
           ]),
           unref(mainPrice)(__props.deal) ? (openBlock(), createElementBlock("span", {
             key: 0,
@@ -38133,44 +38393,44 @@ const _sfc_main$9 = /* @__PURE__ */ defineComponent({
             role: "group",
             "aria-label": priceLabel(__props.deal)
           }, [
-            createBaseVNode("span", _hoisted_5$4, toDisplayString(unref(mainPrice)(__props.deal)), 1),
-            unref(hasDiscount)(__props.deal) ? (openBlock(), createElementBlock("span", _hoisted_6$4, toDisplayString(__props.deal.regularPrice), 1)) : createCommentVNode("", true)
-          ], 8, _hoisted_4$5)) : createCommentVNode("", true)
+            createBaseVNode("span", _hoisted_5$6, toDisplayString(unref(mainPrice)(__props.deal)), 1),
+            unref(hasDiscount)(__props.deal) ? (openBlock(), createElementBlock("span", _hoisted_6$5, toDisplayString(__props.deal.regularPrice), 1)) : createCommentVNode("", true)
+          ], 8, _hoisted_4$7)) : createCommentVNode("", true)
         ]),
         _: 1
       }, 16, ["class"]);
     };
   }
 });
-const _hoisted_1$8 = { class: "tt-deals" };
-const _hoisted_2$5 = {
+const _hoisted_1$d = { class: "tt-deals" };
+const _hoisted_2$7 = {
   key: 0,
   class: "tt-deals-date",
   role: "heading",
   "aria-level": "3"
 };
-const _hoisted_3$4 = {
+const _hoisted_3$6 = {
   key: 0,
   class: "tt-deal-row-cta",
   "aria-hidden": "true",
   hidden: ""
 };
-const _hoisted_4$4 = {
+const _hoisted_4$6 = {
   key: 1,
   class: "tt-deals-state",
   role: "status"
 };
-const _hoisted_5$3 = {
+const _hoisted_5$5 = {
   key: 2,
   class: "tt-deals-state",
   role: "status"
 };
-const _hoisted_6$3 = {
+const _hoisted_6$4 = {
   key: 3,
   class: "tt-deals-state",
   role: "status"
 };
-const _sfc_main$8 = /* @__PURE__ */ defineComponent({
+const _sfc_main$d = /* @__PURE__ */ defineComponent({
   __name: "DealsList",
   setup(__props) {
     const { groups: groups2, status: status2, refresh, boxesOnly: boxesOnly2 } = useDeals();
@@ -38181,13 +38441,13 @@ const _sfc_main$8 = /* @__PURE__ */ defineComponent({
       return deal.color && colorTone(deal.color) !== "" ? { "--tt-box-color": deal.color } : void 0;
     }
     return (_ctx, _cache) => {
-      return openBlock(), createElementBlock("div", _hoisted_1$8, [
+      return openBlock(), createElementBlock("div", _hoisted_1$d, [
         unref(groups2).length > 0 ? (openBlock(true), createElementBlock(Fragment, { key: 0 }, renderList(unref(groups2), (group) => {
           return openBlock(), createElementBlock("section", {
             key: group.date,
             class: "tt-deals-group"
           }, [
-            !unref(boxesOnly2) ? (openBlock(), createElementBlock("div", _hoisted_2$5, toDisplayString(group.label), 1)) : createCommentVNode("", true),
+            !unref(boxesOnly2) ? (openBlock(), createElementBlock("div", _hoisted_2$7, toDisplayString(group.label), 1)) : createCommentVNode("", true),
             (openBlock(true), createElementBlock(Fragment, null, renderList(group.deals, (deal) => {
               return openBlock(), createElementBlock(Fragment, {
                 key: deal.id
@@ -38201,13 +38461,13 @@ const _sfc_main$8 = /* @__PURE__ */ defineComponent({
                   }]),
                   style: normalizeStyle(itemStyle(deal))
                 }, [
-                  createVNode(_sfc_main$9, { deal }, null, 8, ["deal"]),
-                  createVNode(_sfc_main$b, {
+                  createVNode(_sfc_main$e, { deal }, null, 8, ["deal"]),
+                  createVNode(_sfc_main$g, {
                     class: "tt-deal-row-includes",
                     name: deal.name,
                     items: includedItems(deal)
                   }, null, 8, ["name", "items"]),
-                  deal.link ? (openBlock(), createElementBlock("span", _hoisted_3$4, [
+                  deal.link ? (openBlock(), createElementBlock("span", _hoisted_3$6, [
                     createBaseVNode("span", null, toDisplayString(unref(viewLabel)(deal)), 1),
                     _cache[1] || (_cache[1] = createBaseVNode("svg", {
                       xmlns: "http://www.w3.org/2000/svg",
@@ -38231,23 +38491,23 @@ const _sfc_main$8 = /* @__PURE__ */ defineComponent({
                       })
                     ], -1))
                   ])) : createCommentVNode("", true)
-                ], 6)) : (openBlock(), createBlock(_sfc_main$9, {
+                ], 6)) : (openBlock(), createBlock(_sfc_main$e, {
                   key: 1,
                   deal
                 }, null, 8, ["deal"]))
               ], 64);
             }), 128))
           ]);
-        }), 128)) : unref(status2) === "error" ? (openBlock(), createElementBlock("div", _hoisted_4$4, [
+        }), 128)) : unref(status2) === "error" ? (openBlock(), createElementBlock("div", _hoisted_4$6, [
           _cache[2] || (_cache[2] = createBaseVNode("p", null, "Deals can't be loaded right now.", -1)),
           createBaseVNode("button", {
             type: "button",
             class: "tt-deals-retry",
             onClick: _cache[0] || (_cache[0] = ($event) => unref(refresh)(true))
           }, "Try again")
-        ])) : unref(status2) === "ready" ? (openBlock(), createElementBlock("div", _hoisted_5$3, [..._cache[3] || (_cache[3] = [
+        ])) : unref(status2) === "ready" ? (openBlock(), createElementBlock("div", _hoisted_5$5, [..._cache[3] || (_cache[3] = [
           createBaseVNode("p", null, "No deals are live right now.", -1)
-        ])])) : (openBlock(), createElementBlock("div", _hoisted_6$3, [..._cache[4] || (_cache[4] = [
+        ])])) : (openBlock(), createElementBlock("div", _hoisted_6$4, [..._cache[4] || (_cache[4] = [
           createBaseVNode("span", {
             class: "tt-deals-spinner",
             "aria-hidden": "true"
@@ -38258,8 +38518,8 @@ const _sfc_main$8 = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _hoisted_1$7 = ["width", "height"];
-const _sfc_main$7 = /* @__PURE__ */ defineComponent({
+const _hoisted_1$c = ["width", "height"];
+const _sfc_main$c = /* @__PURE__ */ defineComponent({
   __name: "BoxIcon",
   props: {
     size: { default: 16 }
@@ -38281,19 +38541,252 @@ const _sfc_main$7 = /* @__PURE__ */ defineComponent({
         focusable: "false"
       }, [..._cache[0] || (_cache[0] = [
         createStaticVNode('<polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>', 5)
-      ])], 8, _hoisted_1$7);
+      ])], 8, _hoisted_1$c);
     };
   }
 });
-const _hoisted_1$6 = ["aria-label"];
+const _hoisted_1$b = { class: "tt-offer-card-media" };
+const _hoisted_2$6 = {
+  key: 0,
+  class: "tt-offer-card-badge"
+};
+const _hoisted_3$5 = { class: "tt-offer-card-body" };
+const _hoisted_4$5 = { class: "tt-offer-card-text" };
+const _hoisted_5$4 = { class: "tt-offer-card-title" };
+const _hoisted_6$3 = {
+  key: 0,
+  class: "tt-offer-card-line"
+};
+const _hoisted_7$3 = ["aria-label"];
+const _hoisted_8$3 = {
+  class: "tt-offer-price",
+  "aria-hidden": "true"
+};
+const _hoisted_9$3 = {
+  key: 0,
+  class: "tt-offer-old-price",
+  "aria-hidden": "true"
+};
+const _hoisted_10$3 = ["href", "aria-label"];
+const _sfc_main$b = /* @__PURE__ */ defineComponent({
+  __name: "OfferCard",
+  props: {
+    deal: {},
+    inColor: { type: Boolean, default: false }
+  },
+  setup(__props) {
+    const props = __props;
+    const price = computed(() => shortUsd(mainPrice(props.deal)));
+    const oldPrice = computed(() => hasDiscount(props.deal) ? shortUsd(props.deal.regularPrice) : "");
+    const badge = computed(() => oldPrice.value ? saveBadge(price.value, oldPrice.value) : "");
+    const priceLabel = computed(() => {
+      if (!price.value) return "";
+      return oldPrice.value ? `Sale price ${price.value}, regular price ${oldPrice.value}` : `Price ${price.value}`;
+    });
+    const tone = computed(() => props.inColor ? colorTone(props.deal.color) : "");
+    const cardStyle = computed(
+      () => tone.value !== "" && props.deal.color ? { "--tt-box-color": props.deal.color } : void 0
+    );
+    return (_ctx, _cache) => {
+      return openBlock(), createElementBlock("article", {
+        class: normalizeClass(["tt-offer-card", {
+          "is-link": !!__props.deal.link,
+          "is-holiday": __props.deal.kind === "holiday",
+          "has-color": tone.value !== "",
+          "is-dark": tone.value === "dark"
+        }]),
+        style: normalizeStyle(cardStyle.value)
+      }, [
+        createBaseVNode("div", _hoisted_1$b, [
+          createVNode(_sfc_main$f, {
+            class: "tt-offer-card-image",
+            src: __props.deal.image,
+            width: 360
+          }, null, 8, ["src"]),
+          badge.value ? (openBlock(), createElementBlock("span", _hoisted_2$6, toDisplayString(badge.value), 1)) : createCommentVNode("", true)
+        ]),
+        createBaseVNode("div", _hoisted_3$5, [
+          createBaseVNode("div", _hoisted_4$5, [
+            createBaseVNode("div", _hoisted_5$4, toDisplayString(__props.deal.name), 1),
+            __props.deal.description ? (openBlock(), createElementBlock("div", _hoisted_6$3, toDisplayString(__props.deal.description), 1)) : createCommentVNode("", true),
+            price.value ? (openBlock(), createElementBlock("div", {
+              key: 1,
+              class: "tt-offer-card-prices",
+              role: "group",
+              "aria-label": priceLabel.value
+            }, [
+              createBaseVNode("span", _hoisted_8$3, toDisplayString(price.value), 1),
+              oldPrice.value ? (openBlock(), createElementBlock("span", _hoisted_9$3, toDisplayString(oldPrice.value), 1)) : createCommentVNode("", true)
+            ], 8, _hoisted_7$3)) : createCommentVNode("", true)
+          ]),
+          __props.deal.link ? (openBlock(), createElementBlock("a", {
+            key: 0,
+            class: "tt-offer-card-cta",
+            href: __props.deal.link,
+            target: "_blank",
+            rel: "noopener noreferrer",
+            "aria-label": `${unref(viewLabel)(__props.deal)}: ${__props.deal.name}`
+          }, [
+            createBaseVNode("span", null, toDisplayString(unref(viewLabel)(__props.deal)), 1),
+            _cache[0] || (_cache[0] = createBaseVNode("svg", {
+              xmlns: "http://www.w3.org/2000/svg",
+              width: "15",
+              height: "15",
+              viewBox: "0 0 24 24",
+              fill: "none",
+              stroke: "currentColor",
+              "stroke-width": "2.2",
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round",
+              "aria-hidden": "true"
+            }, [
+              createBaseVNode("path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" }),
+              createBaseVNode("polyline", { points: "15 3 21 3 21 9" }),
+              createBaseVNode("line", {
+                x1: "10",
+                y1: "14",
+                x2: "21",
+                y2: "3"
+              })
+            ], -1))
+          ], 8, _hoisted_10$3)) : createCommentVNode("", true)
+        ])
+      ], 6);
+    };
+  }
+});
+const _hoisted_1$a = ["width", "height"];
+const _sfc_main$a = /* @__PURE__ */ defineComponent({
+  __name: "TagIcon",
+  props: {
+    size: { default: 16 }
+  },
+  setup(__props) {
+    return (_ctx, _cache) => {
+      return openBlock(), createElementBlock("svg", {
+        class: "tt-tag-icon",
+        xmlns: "http://www.w3.org/2000/svg",
+        width: __props.size,
+        height: __props.size,
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-width": "2",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "aria-hidden": "true",
+        focusable: "false"
+      }, [..._cache[0] || (_cache[0] = [
+        createBaseVNode("path", { d: "M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" }, null, -1),
+        createBaseVNode("line", {
+          x1: "7",
+          y1: "7",
+          x2: "7.01",
+          y2: "7"
+        }, null, -1)
+      ])], 8, _hoisted_1$a);
+    };
+  }
+});
+const _hoisted_1$9 = ["aria-label"];
+const _hoisted_2$5 = { class: "tt-offers-head" };
+const _hoisted_3$4 = { class: "tt-offers-count" };
+const _hoisted_4$4 = {
+  key: 0,
+  class: "tt-offers-note"
+};
+const _hoisted_5$3 = {
+  class: "tt-offers-list",
+  role: "list"
+};
+const _sfc_main$9 = /* @__PURE__ */ defineComponent({
+  __name: "OffersFeed",
+  setup(__props) {
+    const deals = useDeals();
+    const { offersLayout: offersLayout2 } = deals;
+    function endNote(lastDay) {
+      return lastDay ? `Ends ${lastDay}` : "";
+    }
+    const parts = computed(() => {
+      const list2 = [];
+      const holiday = deals.holidayDeals.value;
+      if (holiday.length > 0) {
+        list2.push({
+          key: "holiday",
+          title: deals.holidayTitle.value,
+          note: endNote(deals.holidayEndLabel.value),
+          icon: "tag",
+          offers: holiday
+        });
+      }
+      const main = deals.groups.value.reduce((all, group) => all.concat(group.deals), []);
+      if (main.length > 0) {
+        list2.push({
+          key: "main",
+          title: deals.title.value,
+          note: endNote(deals.endLabel.value),
+          icon: deals.boxesOnly.value ? "box" : "",
+          offers: main
+        });
+      }
+      return list2;
+    });
+    return (_ctx, _cache) => {
+      return openBlock(), createElementBlock("div", {
+        class: normalizeClass(["tt-offers-feed", { "is-grid": unref(offersLayout2) === "grid" }])
+      }, [
+        (openBlock(true), createElementBlock(Fragment, null, renderList(parts.value, (part) => {
+          return openBlock(), createElementBlock("section", {
+            key: part.key,
+            class: normalizeClass(["tt-offers-part", { "is-holiday": part.key === "holiday", "is-shaded": part.key === "main" && parts.value.length > 1 }]),
+            "aria-label": part.title
+          }, [
+            createBaseVNode("div", _hoisted_2$5, [
+              createBaseVNode("span", {
+                class: normalizeClass(["tt-offers-title", { "has-icon": part.icon !== "" }]),
+                role: "heading",
+                "aria-level": "2"
+              }, [
+                part.icon === "tag" ? (openBlock(), createBlock(_sfc_main$a, {
+                  key: 0,
+                  class: "tt-offers-icon",
+                  size: 14
+                })) : part.icon === "box" ? (openBlock(), createBlock(_sfc_main$c, {
+                  key: 1,
+                  class: "tt-offers-icon",
+                  size: 14
+                })) : createCommentVNode("", true),
+                createTextVNode(" " + toDisplayString(part.title) + " ", 1),
+                createBaseVNode("span", _hoisted_3$4, toDisplayString(part.offers.length), 1)
+              ], 2),
+              part.note ? (openBlock(), createElementBlock("span", _hoisted_4$4, toDisplayString(part.note), 1)) : createCommentVNode("", true)
+            ]),
+            createBaseVNode("div", _hoisted_5$3, [
+              (openBlock(true), createElementBlock(Fragment, null, renderList(part.offers, (offer) => {
+                return openBlock(), createElementBlock("div", {
+                  key: offer.id,
+                  class: "tt-offers-item",
+                  role: "listitem"
+                }, [
+                  createVNode(_sfc_main$b, { deal: offer }, null, 8, ["deal"])
+                ]);
+              }), 128))
+            ])
+          ], 10, _hoisted_1$9);
+        }), 128))
+      ], 2);
+    };
+  }
+});
+const _hoisted_1$8 = ["aria-label"];
 const _hoisted_2$4 = { class: "tt-deals-home-head" };
 const _hoisted_3$3 = {
-  key: 1,
+  key: 2,
   class: "tt-deals-home-dot",
   "aria-hidden": "true"
 };
 const _hoisted_4$3 = {
-  key: 2,
+  key: 3,
   class: "tt-deals-home-count"
 };
 const _hoisted_5$2 = {
@@ -38312,13 +38805,13 @@ const _hoisted_11$2 = {
   class: "tt-deal-price",
   "aria-hidden": "true"
 };
-const _hoisted_12$1 = {
+const _hoisted_12$2 = {
   key: 0,
   class: "tt-deal-old-price",
   "aria-hidden": "true"
 };
-const _hoisted_13$1 = ["href", "aria-label"];
-const _hoisted_14$1 = ["aria-label"];
+const _hoisted_13$2 = ["href", "aria-label"];
+const _hoisted_14$2 = ["aria-label"];
 const _hoisted_15$1 = ["aria-label"];
 const _hoisted_16$1 = {
   key: 0,
@@ -38326,13 +38819,30 @@ const _hoisted_16$1 = {
 };
 const _hoisted_17$1 = ["aria-label", "aria-current", "onClick"];
 let visitorTookOver = false;
-const _sfc_main$6 = /* @__PURE__ */ defineComponent({
+const _sfc_main$8 = /* @__PURE__ */ defineComponent({
   __name: "DealsCarousel",
+  props: {
+    set: { default: "main" },
+    shaded: { type: Boolean, default: false },
+    more: { type: Boolean, default: true }
+  },
   emits: ["showAll"],
   setup(__props, { emit: __emit }) {
+    const props = __props;
     const emit2 = __emit;
-    const { featuredDeals: featuredDeals2, groups: groups2, newTodayCount: newTodayCount2, title: title2, endLabel: endLabel2, noun: noun2, boxesOnly: boxesOnly2 } = useDeals();
+    const deals = useDeals();
+    const { groups: groups2, newTodayCount: newTodayCount2, boxesOnly: boxesOnly2 } = deals;
     const options = useOptions();
+    const isHoliday = computed(() => props.set === "holiday");
+    const featuredDeals2 = computed(() => isHoliday.value ? deals.holidayDeals.value : deals.featuredDeals.value);
+    const title2 = computed(() => isHoliday.value ? deals.holidayTitle.value : deals.title.value);
+    const endLabel2 = computed(() => isHoliday.value ? deals.holidayEndLabel.value : deals.endLabel.value);
+    const noun2 = computed(
+      () => isHoliday.value ? { one: "deal", many: "deals" } : deals.noun.value
+    );
+    const hasCount = computed(() => isHoliday.value || boxesOnly2.value);
+    const offerCards = computed(() => deals.offerCards.value && (isHoliday.value || boxesOnly2.value));
+    const cardsInColor = BOX_HOME_CARDS_IN_COLOR;
     const trackRef = /* @__PURE__ */ ref(null);
     const canScrollPrev = /* @__PURE__ */ ref(false);
     const canScrollNext = /* @__PURE__ */ ref(false);
@@ -38354,7 +38864,7 @@ const _sfc_main$6 = /* @__PURE__ */ defineComponent({
     let touchY = 0;
     const headerNote = computed(() => {
       const parts = [];
-      if (newTodayCount2.value > 0) parts.push("New today");
+      if (!isHoliday.value && newTodayCount2.value > 0) parts.push("New today");
       if (endLabel2.value) parts.push(`${parts.length > 0 ? "ends" : "Ends"} ${endLabel2.value}`);
       return parts.join(" · ");
     });
@@ -38365,11 +38875,16 @@ const _sfc_main$6 = /* @__PURE__ */ defineComponent({
     function cardStyle(deal) {
       return deal.color && colorTone(deal.color) !== "" ? { "--tt-box-color": deal.color } : void 0;
     }
-    const hasIncludes = computed(() => featuredDeals2.value.some((deal) => includedItems(deal).length > 0));
+    const hasIncludes = computed(
+      () => !offerCards.value && featuredDeals2.value.some((deal) => includedItems(deal).length > 0)
+    );
     const carouselStyle = computed(
       () => hasIncludes.value && cardTopHeight.value > 0 ? { "--tt-deal-card-top": `${cardTopHeight.value}px` } : void 0
     );
-    const totalDeals = computed(() => groups2.value.reduce((sum, group) => sum + group.deals.length, 0));
+    const totalDeals = computed(
+      () => isHoliday.value ? featuredDeals2.value.length : groups2.value.reduce((sum, group) => sum + group.deals.length, 0)
+    );
+    const hasMore = computed(() => !isHoliday.value && props.more);
     const showAllLabel = computed(
       () => totalDeals.value > featuredDeals2.value.length ? `Show more ${noun2.value.many}` : `View all ${noun2.value.many}`
     );
@@ -38382,7 +38897,7 @@ const _sfc_main$6 = /* @__PURE__ */ defineComponent({
       return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     }
     function cardElements() {
-      return trackRef.value ? Array.from(trackRef.value.querySelectorAll(".tt-deal-card")) : [];
+      return trackRef.value ? Array.from(trackRef.value.querySelectorAll(".tt-deal-card, .tt-offer-card")) : [];
     }
     function updatePosition() {
       const track2 = trackRef.value;
@@ -38521,24 +39036,28 @@ const _sfc_main$6 = /* @__PURE__ */ defineComponent({
       stopAuto();
     });
     return (_ctx, _cache) => {
-      return unref(featuredDeals2).length > 0 ? (openBlock(), createElementBlock("section", {
+      return featuredDeals2.value.length > 0 ? (openBlock(), createElementBlock("section", {
         key: 0,
-        class: "tt-deals-home",
-        "aria-label": unref(title2),
+        class: normalizeClass(["tt-deals-home", { "is-holiday": isHoliday.value, "is-shaded": __props.shaded, "has-more": hasMore.value }]),
+        "aria-label": title2.value,
         onPointerenter: _cache[3] || (_cache[3] = ($event) => onPointerHover($event, true)),
         onPointerleave: _cache[4] || (_cache[4] = ($event) => onPointerHover($event, false))
       }, [
         createBaseVNode("div", _hoisted_2$4, [
           createBaseVNode("span", {
-            class: normalizeClass(["tt-deals-home-title", { "has-icon": unref(boxesOnly2) }])
+            class: normalizeClass(["tt-deals-home-title", { "has-icon": hasCount.value }])
           }, [
-            unref(boxesOnly2) ? (openBlock(), createBlock(_sfc_main$7, {
+            isHoliday.value ? (openBlock(), createBlock(_sfc_main$a, {
               key: 0,
               class: "tt-deals-home-icon",
               size: 14
+            })) : unref(boxesOnly2) ? (openBlock(), createBlock(_sfc_main$c, {
+              key: 1,
+              class: "tt-deals-home-icon",
+              size: 14
             })) : (openBlock(), createElementBlock("span", _hoisted_3$3)),
-            createTextVNode(" " + toDisplayString(unref(title2)) + " ", 1),
-            unref(boxesOnly2) ? (openBlock(), createElementBlock("span", _hoisted_4$3, toDisplayString(slideCount.value), 1)) : createCommentVNode("", true)
+            createTextVNode(" " + toDisplayString(title2.value) + " ", 1),
+            hasCount.value ? (openBlock(), createElementBlock("span", _hoisted_4$3, toDisplayString(slideCount.value), 1)) : createCommentVNode("", true)
           ], 2),
           headerNote.value ? (openBlock(), createElementBlock("span", _hoisted_5$2, toDisplayString(headerNote.value), 1)) : createCommentVNode("", true)
         ]),
@@ -38561,7 +39080,13 @@ const _sfc_main$6 = /* @__PURE__ */ defineComponent({
               class: normalizeClass(["tt-deals-home-track", { "is-single": slideCount.value === 1, "has-includes": hasIncludes.value }]),
               onScrollPassive: onScroll
             }, [
-              (openBlock(true), createElementBlock(Fragment, null, renderList(unref(featuredDeals2), (deal, index) => {
+              offerCards.value ? (openBlock(true), createElementBlock(Fragment, { key: 0 }, renderList(featuredDeals2.value, (deal) => {
+                return openBlock(), createBlock(_sfc_main$b, {
+                  key: deal.id,
+                  deal,
+                  "in-color": unref(cardsInColor)
+                }, null, 8, ["deal", "in-color"]);
+              }), 128)) : (openBlock(true), createElementBlock(Fragment, { key: 1 }, renderList(featuredDeals2.value, (deal, index) => {
                 return openBlock(), createElementBlock("article", {
                   key: deal.id,
                   class: normalizeClass(["tt-deal-card", {
@@ -38573,7 +39098,7 @@ const _sfc_main$6 = /* @__PURE__ */ defineComponent({
                   style: normalizeStyle(cardStyle(deal))
                 }, [
                   createBaseVNode("div", _hoisted_6$2, [
-                    hasImages.value ? (openBlock(), createBlock(_sfc_main$a, {
+                    hasImages.value ? (openBlock(), createBlock(_sfc_main$f, {
                       key: 0,
                       class: "tt-deal-card-image",
                       src: deal.image,
@@ -38594,7 +39119,7 @@ const _sfc_main$6 = /* @__PURE__ */ defineComponent({
                         "aria-label": priceLabel(deal)
                       }, [
                         createBaseVNode("span", _hoisted_11$2, toDisplayString(unref(mainPrice)(deal)), 1),
-                        unref(hasDiscount)(deal) ? (openBlock(), createElementBlock("span", _hoisted_12$1, toDisplayString(deal.regularPrice), 1)) : createCommentVNode("", true)
+                        unref(hasDiscount)(deal) ? (openBlock(), createElementBlock("span", _hoisted_12$2, toDisplayString(deal.regularPrice), 1)) : createCommentVNode("", true)
                       ], 8, _hoisted_10$2)) : createCommentVNode("", true)
                     ])
                   ]),
@@ -38628,8 +39153,8 @@ const _sfc_main$6 = /* @__PURE__ */ defineComponent({
                         y2: "3"
                       })
                     ], -1))
-                  ], 8, _hoisted_13$1)) : createCommentVNode("", true),
-                  includedItems(deal).length > 0 ? (openBlock(), createBlock(_sfc_main$b, {
+                  ], 8, _hoisted_13$2)) : createCommentVNode("", true),
+                  includedItems(deal).length > 0 ? (openBlock(), createBlock(_sfc_main$g, {
                     key: 1,
                     class: "tt-deal-card-includes",
                     name: deal.name,
@@ -38642,7 +39167,7 @@ const _sfc_main$6 = /* @__PURE__ */ defineComponent({
               key: 0,
               type: "button",
               class: "tt-deals-home-arrow is-prev",
-              "aria-label": `Previous ${unref(noun2).one}`,
+              "aria-label": `Previous ${noun2.value.one}`,
               onClick: _cache[0] || (_cache[0] = ($event) => step(-1))
             }, [..._cache[6] || (_cache[6] = [
               createBaseVNode("svg", {
@@ -38659,12 +39184,12 @@ const _sfc_main$6 = /* @__PURE__ */ defineComponent({
               }, [
                 createBaseVNode("polyline", { points: "15 18 9 12 15 6" })
               ], -1)
-            ])], 8, _hoisted_14$1)) : createCommentVNode("", true),
+            ])], 8, _hoisted_14$2)) : createCommentVNode("", true),
             canScrollNext.value ? (openBlock(), createElementBlock("button", {
               key: 1,
               type: "button",
               class: "tt-deals-home-arrow is-next",
-              "aria-label": `Next ${unref(noun2).one}`,
+              "aria-label": `Next ${noun2.value.one}`,
               onClick: _cache[1] || (_cache[1] = ($event) => step(1))
             }, [..._cache[7] || (_cache[7] = [
               createBaseVNode("svg", {
@@ -38684,19 +39209,20 @@ const _sfc_main$6 = /* @__PURE__ */ defineComponent({
             ])], 8, _hoisted_15$1)) : createCommentVNode("", true)
           ], 6),
           slideCount.value > 1 ? (openBlock(), createElementBlock("div", _hoisted_16$1, [
-            (openBlock(true), createElementBlock(Fragment, null, renderList(unref(featuredDeals2), (deal, index) => {
+            (openBlock(true), createElementBlock(Fragment, null, renderList(featuredDeals2.value, (deal, index) => {
               return openBlock(), createElementBlock("button", {
                 key: deal.id,
                 type: "button",
                 class: normalizeClass(["tt-deals-home-page", { "is-active": index === shownIndex.value }]),
-                "aria-label": `Show ${unref(noun2).one} ${index + 1} of ${slideCount.value}`,
+                "aria-label": `Show ${noun2.value.one} ${index + 1} of ${slideCount.value}`,
                 "aria-current": index === shownIndex.value ? "true" : void 0,
                 onClick: ($event) => pick(index)
               }, null, 10, _hoisted_17$1);
             }), 128))
           ])) : createCommentVNode("", true)
         ], 32),
-        createBaseVNode("button", {
+        hasMore.value ? (openBlock(), createElementBlock("button", {
+          key: 0,
           type: "button",
           class: "tt-deals-home-more",
           onClick: _cache[2] || (_cache[2] = ($event) => emit2("showAll"))
@@ -38716,12 +39242,45 @@ const _sfc_main$6 = /* @__PURE__ */ defineComponent({
           }, [
             createBaseVNode("polyline", { points: "6 9 12 15 18 9" })
           ], -1))
-        ])
-      ], 40, _hoisted_1$6)) : createCommentVNode("", true);
+        ])) : createCommentVNode("", true)
+      ], 42, _hoisted_1$8)) : createCommentVNode("", true);
     };
   }
 });
-const _hoisted_1$5 = ["aria-label"];
+const _hoisted_1$7 = { class: "tt-deals-home-all-label" };
+const _sfc_main$7 = /* @__PURE__ */ defineComponent({
+  __name: "DealsAllButton",
+  emits: ["open"],
+  setup(__props, { emit: __emit }) {
+    const { holidayTitle: holidayTitle2 } = useDeals();
+    const emit2 = __emit;
+    const label = computed(() => `View all ${holidayTitle2.value}`);
+    return (_ctx, _cache) => {
+      return openBlock(), createElementBlock("button", {
+        type: "button",
+        class: "tt-deals-home-all",
+        onClick: _cache[0] || (_cache[0] = ($event) => emit2("open"))
+      }, [
+        createBaseVNode("span", _hoisted_1$7, toDisplayString(label.value), 1),
+        _cache[1] || (_cache[1] = createBaseVNode("svg", {
+          xmlns: "http://www.w3.org/2000/svg",
+          width: "15",
+          height: "15",
+          viewBox: "0 0 24 24",
+          fill: "none",
+          stroke: "currentColor",
+          "stroke-width": "2.4",
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round",
+          "aria-hidden": "true"
+        }, [
+          createBaseVNode("polyline", { points: "6 9 12 15 18 9" })
+        ], -1))
+      ]);
+    };
+  }
+});
+const _hoisted_1$6 = ["aria-label"];
 const _hoisted_2$3 = {
   key: 1,
   class: "tt-deals-banner-dot",
@@ -38736,10 +39295,13 @@ const _hoisted_4$2 = {
   class: "tt-deals-banner-end",
   "aria-hidden": "true"
 };
-const _sfc_main$5 = /* @__PURE__ */ defineComponent({
+const _sfc_main$6 = /* @__PURE__ */ defineComponent({
   __name: "DealsBanner",
   setup(__props) {
-    const { title: title2, endLabel: endLabel2, boxesOnly: boxesOnly2 } = useDeals();
+    const deals = useDeals();
+    const { boxesOnly: boxesOnly2 } = deals;
+    const title2 = computed(() => deals.title.value);
+    const endLabel2 = computed(() => deals.endLabel.value);
     const label = computed(() => endLabel2.value ? `${title2.value}, ends ${endLabel2.value}` : title2.value);
     return (_ctx, _cache) => {
       return openBlock(), createElementBlock("div", {
@@ -38747,18 +39309,18 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
         role: "note",
         "aria-label": label.value
       }, [
-        unref(boxesOnly2) ? (openBlock(), createBlock(_sfc_main$7, {
+        unref(boxesOnly2) ? (openBlock(), createBlock(_sfc_main$c, {
           key: 0,
           class: "tt-deals-banner-icon",
           size: 15
         })) : (openBlock(), createElementBlock("span", _hoisted_2$3)),
-        createBaseVNode("span", _hoisted_3$2, toDisplayString(unref(title2)), 1),
-        unref(endLabel2) ? (openBlock(), createElementBlock("span", _hoisted_4$2, "Ends " + toDisplayString(unref(endLabel2)), 1)) : createCommentVNode("", true)
-      ], 8, _hoisted_1$5);
+        createBaseVNode("span", _hoisted_3$2, toDisplayString(title2.value), 1),
+        endLabel2.value ? (openBlock(), createElementBlock("span", _hoisted_4$2, "Ends " + toDisplayString(endLabel2.value), 1)) : createCommentVNode("", true)
+      ], 8, _hoisted_1$6);
     };
   }
 });
-const _hoisted_1$4 = { class: "tt-chat" };
+const _hoisted_1$5 = { class: "tt-chat" };
 const _hoisted_2$2 = { class: "tt-chat-header" };
 const _hoisted_3$1 = { class: "header-brand-box" };
 const _hoisted_4$1 = { class: "header-info" };
@@ -38784,7 +39346,7 @@ const _hoisted_9$1 = {
 };
 const _hoisted_10$1 = ["title"];
 const _hoisted_11$1 = { class: "nav-icon-box" };
-const _hoisted_12 = {
+const _hoisted_12$1 = {
   key: 1,
   xmlns: "http://www.w3.org/2000/svg",
   width: "16",
@@ -38796,15 +39358,15 @@ const _hoisted_12 = {
   "stroke-linecap": "round",
   "stroke-linejoin": "round"
 };
-const _hoisted_13 = {
+const _hoisted_13$1 = {
   key: 2,
   class: "tt-chat-beta-strip",
   id: "ttChatBetaStrip",
   role: "status",
   "aria-label": "Beta preview status"
 };
-const _hoisted_14 = {
-  key: 3,
+const _hoisted_14$1 = {
+  key: 5,
   class: "starter-topics-section"
 };
 const _hoisted_15 = { class: "starter-grid" };
@@ -38817,7 +39379,7 @@ const _hoisted_20 = {
   class: "topic-desc"
 };
 const _hoisted_21 = {
-  key: 4,
+  key: 6,
   class: "pinterest-cards-section"
 };
 const _hoisted_22 = { class: "cards-duo-grid trio-layout" };
@@ -38830,47 +39392,43 @@ const _hoisted_24 = {
   class: "tt-chat-compare-view"
 };
 const _hoisted_25 = {
-  key: 3,
-  class: "tt-chat-deals-view"
-};
-const _hoisted_26 = {
   key: 4,
   class: "tt-chat-messages-view"
 };
-const _hoisted_27 = {
+const _hoisted_26 = {
   key: 0,
   class: "chat-auth-card-inline-container"
 };
-const _hoisted_35 = {
+const _hoisted_34 = {
   key: 2,
   class: "tt-chat-typing"
 };
-const _hoisted_36 = {
+const _hoisted_35 = {
   key: 3,
   class: "tt-chat-footer"
 };
-const _hoisted_37 = { class: "footer-input-section" };
-const _hoisted_38 = {
+const _hoisted_36 = { class: "footer-input-section" };
+const _hoisted_37 = {
   key: 0,
   class: "tt-chat-privacy-container"
 };
-const _hoisted_39 = {
+const _hoisted_38 = {
   key: 1,
   class: "tt-chat-province-container"
 };
-const _hoisted_40 = {
+const _hoisted_39 = {
   key: 2,
   class: "tt-chat-datepicker-container"
 };
-const _hoisted_41 = {
+const _hoisted_40 = {
   key: 3,
   class: "tt-chat-input-component-container"
 };
-const _hoisted_42 = {
+const _hoisted_41 = {
   key: 4,
   class: "tt-chat-input-container"
 };
-const _sfc_main$4 = /* @__PURE__ */ defineComponent({
+const _sfc_main$5 = /* @__PURE__ */ defineComponent({
   __name: "Chat",
   props: {
     startOnMessages: { type: Boolean }
@@ -38905,10 +39463,20 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
       return ((_a2 = options.value) == null ? void 0 : _a2.showMyOrders) ?? false;
     });
     const deals = useDeals();
-    const showDeals = computed(() => deals.hasDeals.value);
+    const showDeals = computed(() => deals.hasAny.value);
     const dealsTabLabel = computed(() => deals.tabLabel.value);
     const boxesOnly2 = computed(() => deals.boxesOnly.value);
+    const hasHoliday2 = computed(() => deals.hasHoliday.value);
+    const boxesTab = computed(() => boxesOnly2.value && !hasHoliday2.value);
     const dealsSubtitle = computed(() => {
+      if (hasHoliday2.value) {
+        const main = deals.groups.value.reduce((sum, group) => sum + group.deals.length, 0);
+        const total2 = deals.holidayDeals.value.length + main;
+        const what = main === 0 ? total2 === 1 ? "deal" : "deals" : total2 === 1 ? "offer" : "offers";
+        const lastDay = deals.holidayEndLabel.value;
+        const oneLastDay = !!lastDay && (main === 0 || deals.endLabel.value === lastDay);
+        return oneLastDay ? `${total2} ${what} · ends ${lastDay}` : `${total2} ${what}`;
+      }
       const noun2 = deals.noun.value;
       const today = deals.newTodayCount.value;
       if (today > 0) return `${today} new ${today === 1 ? noun2.one : noun2.many} today`;
@@ -39203,6 +39771,9 @@ ${body}` : body,
         isMenuOpen.value = false;
       }
     }
+    function openDeals() {
+      switchTab("deals");
+    }
     function switchTab(tab) {
       if (tab === "catalog" && !showBestSellers.value) {
         activeTab.value = "home";
@@ -39309,8 +39880,8 @@ ${body}` : body,
     });
     return (_ctx, _cache) => {
       var _a2, _b, _c, _d;
-      return openBlock(), createElementBlock("div", _hoisted_1$4, [
-        _cache[54] || (_cache[54] = createBaseVNode("div", {
+      return openBlock(), createElementBlock("div", _hoisted_1$5, [
+        _cache[56] || (_cache[56] = createBaseVNode("div", {
           class: "tt-chat-top-bar",
           id: "ttChatTopBar"
         }, [
@@ -39318,7 +39889,7 @@ ${body}` : body,
         ], -1)),
         createBaseVNode("div", _hoisted_2$2, [
           createBaseVNode("div", _hoisted_3$1, [
-            _cache[24] || (_cache[24] = createBaseVNode("div", {
+            _cache[26] || (_cache[26] = createBaseVNode("div", {
               class: "online-status-dot",
               title: "Online"
             }, [
@@ -39328,7 +39899,7 @@ ${body}` : body,
             createBaseVNode("div", _hoisted_4$1, [
               createBaseVNode("div", _hoisted_5$1, [
                 createBaseVNode("h2", null, toDisplayString(headerTitle.value), 1),
-                _cache[23] || (_cache[23] = createBaseVNode("span", { class: "verified-pill" }, [
+                _cache[25] || (_cache[25] = createBaseVNode("span", { class: "verified-pill" }, [
                   createBaseVNode("svg", {
                     xmlns: "http://www.w3.org/2000/svg",
                     width: "10",
@@ -39355,7 +39926,7 @@ ${body}` : body,
                 onClick: withModifiers(toggleMenu, ["stop"]),
                 title: "More options",
                 "aria-label": "More options"
-              }, [..._cache[25] || (_cache[25] = [
+              }, [..._cache[27] || (_cache[27] = [
                 createBaseVNode("svg", {
                   xmlns: "http://www.w3.org/2000/svg",
                   width: "18",
@@ -39386,7 +39957,7 @@ ${body}` : body,
                     createBaseVNode("button", {
                       class: "dropdown-item",
                       onClick: handleNewChat
-                    }, [..._cache[26] || (_cache[26] = [
+                    }, [..._cache[28] || (_cache[28] = [
                       createBaseVNode("span", { class: "dropdown-item-label" }, "New Chat", -1),
                       createBaseVNode("svg", {
                         xmlns: "http://www.w3.org/2000/svg",
@@ -39410,7 +39981,7 @@ ${body}` : body,
                         switchTab("home");
                         isMenuOpen.value = false;
                       })
-                    }, [..._cache[27] || (_cache[27] = [
+                    }, [..._cache[29] || (_cache[29] = [
                       createBaseVNode("span", { class: "dropdown-item-label" }, "Home", -1),
                       createBaseVNode("svg", {
                         xmlns: "http://www.w3.org/2000/svg",
@@ -39434,7 +40005,7 @@ ${body}` : body,
                         switchTab("messages");
                         isMenuOpen.value = false;
                       })
-                    }, [..._cache[28] || (_cache[28] = [
+                    }, [..._cache[30] || (_cache[30] = [
                       createBaseVNode("span", { class: "dropdown-item-label" }, "Messages", -1),
                       createBaseVNode("svg", {
                         xmlns: "http://www.w3.org/2000/svg",
@@ -39460,11 +40031,11 @@ ${body}` : body,
                       })
                     }, [
                       createBaseVNode("span", _hoisted_8$1, toDisplayString(dealsTabLabel.value), 1),
-                      boxesOnly2.value ? (openBlock(), createBlock(_sfc_main$7, {
+                      boxesTab.value ? (openBlock(), createBlock(_sfc_main$c, {
                         key: 0,
                         class: "dropdown-item-icon",
                         size: 16
-                      })) : (openBlock(), createElementBlock("svg", _hoisted_9$1, [..._cache[29] || (_cache[29] = [
+                      })) : (openBlock(), createElementBlock("svg", _hoisted_9$1, [..._cache[31] || (_cache[31] = [
                         createBaseVNode("path", { d: "M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" }, null, -1),
                         createBaseVNode("line", {
                           x1: "7",
@@ -39481,7 +40052,7 @@ ${body}` : body,
                         switchTab("catalog");
                         isMenuOpen.value = false;
                       })
-                    }, [..._cache[30] || (_cache[30] = [
+                    }, [..._cache[32] || (_cache[32] = [
                       createBaseVNode("span", { class: "dropdown-item-label" }, "Best Sellers", -1),
                       createBaseVNode("svg", {
                         xmlns: "http://www.w3.org/2000/svg",
@@ -39505,7 +40076,7 @@ ${body}` : body,
                         switchTab("compare");
                         isMenuOpen.value = false;
                       })
-                    }, [..._cache[31] || (_cache[31] = [
+                    }, [..._cache[33] || (_cache[33] = [
                       createBaseVNode("span", { class: "dropdown-item-label" }, "Compare Matrix", -1),
                       createBaseVNode("svg", {
                         xmlns: "http://www.w3.org/2000/svg",
@@ -39532,7 +40103,7 @@ ${body}` : body,
                       target: "_blank",
                       rel: "noopener noreferrer",
                       onClick: _cache[5] || (_cache[5] = ($event) => isMenuOpen.value = false)
-                    }, [..._cache[32] || (_cache[32] = [
+                    }, [..._cache[34] || (_cache[34] = [
                       createBaseVNode("span", { class: "dropdown-item-label" }, "FAQ", -1),
                       createBaseVNode("svg", {
                         xmlns: "http://www.w3.org/2000/svg",
@@ -39566,7 +40137,7 @@ ${body}` : body,
                       target: "_blank",
                       rel: "noopener noreferrer",
                       onClick: _cache[6] || (_cache[6] = ($event) => isMenuOpen.value = false)
-                    }, [..._cache[33] || (_cache[33] = [
+                    }, [..._cache[35] || (_cache[35] = [
                       createBaseVNode("span", { class: "dropdown-item-label" }, "Support", -1),
                       createBaseVNode("svg", {
                         xmlns: "http://www.w3.org/2000/svg",
@@ -39593,7 +40164,7 @@ ${body}` : body,
               onClick: _cache[7] || (_cache[7] = ($event) => emit2("close")),
               title: "Close chat",
               "aria-label": "Close chat"
-            }, [..._cache[34] || (_cache[34] = [
+            }, [..._cache[36] || (_cache[36] = [
               createBaseVNode("svg", {
                 xmlns: "http://www.w3.org/2000/svg",
                 width: "18",
@@ -39630,7 +40201,7 @@ ${body}` : body,
             class: "nav-tab-btn",
             onClick: _cache[8] || (_cache[8] = ($event) => switchTab("home")),
             title: "Home"
-          }, [..._cache[35] || (_cache[35] = [
+          }, [..._cache[37] || (_cache[37] = [
             createBaseVNode("div", { class: "nav-icon-box" }, [
               createBaseVNode("svg", {
                 xmlns: "http://www.w3.org/2000/svg",
@@ -39654,7 +40225,7 @@ ${body}` : body,
             onClick: _cache[9] || (_cache[9] = ($event) => switchTab("messages")),
             title: "Messages"
           }, [
-            _cache[37] || (_cache[37] = createBaseVNode("div", { class: "nav-icon-box" }, [
+            _cache[39] || (_cache[39] = createBaseVNode("div", { class: "nav-icon-box" }, [
               createBaseVNode("svg", {
                 xmlns: "http://www.w3.org/2000/svg",
                 width: "16",
@@ -39670,7 +40241,7 @@ ${body}` : body,
               ])
             ], -1)),
             createBaseVNode("span", null, [
-              _cache[36] || (_cache[36] = createTextVNode("Messages ", -1)),
+              _cache[38] || (_cache[38] = createTextVNode("Messages ", -1)),
               unreadMessagesCount.value > 0 ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [
                 createTextVNode("(" + toDisplayString(unreadMessagesCount.value) + ")", 1)
               ], 64)) : createCommentVNode("", true)
@@ -39678,15 +40249,15 @@ ${body}` : body,
           ], 2),
           showDeals.value ? (openBlock(), createElementBlock("button", {
             key: 0,
-            class: normalizeClass(["nav-tab-btn nav-deals-btn", { active: activeTab.value === "deals", "is-promo": boxesOnly2.value && activeTab.value !== "deals" }]),
+            class: normalizeClass(["nav-tab-btn nav-deals-btn", { active: activeTab.value === "deals", "is-promo": (boxesOnly2.value || hasHoliday2.value) && activeTab.value !== "deals" }]),
             onClick: _cache[10] || (_cache[10] = ($event) => switchTab("deals")),
             title: dealsTabLabel.value
           }, [
             createBaseVNode("div", _hoisted_11$1, [
-              boxesOnly2.value ? (openBlock(), createBlock(_sfc_main$7, {
+              boxesTab.value ? (openBlock(), createBlock(_sfc_main$c, {
                 key: 0,
                 size: 16
-              })) : (openBlock(), createElementBlock("svg", _hoisted_12, [..._cache[38] || (_cache[38] = [
+              })) : (openBlock(), createElementBlock("svg", _hoisted_12$1, [..._cache[40] || (_cache[40] = [
                 createBaseVNode("path", { d: "M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" }, null, -1),
                 createBaseVNode("line", {
                   x1: "7",
@@ -39703,7 +40274,7 @@ ${body}` : body,
             class: normalizeClass(["nav-tab-btn nav-catalog-btn", { active: activeTab.value === "catalog" }]),
             onClick: _cache[11] || (_cache[11] = ($event) => switchTab("catalog")),
             title: "Best Sellers"
-          }, [..._cache[39] || (_cache[39] = [
+          }, [..._cache[41] || (_cache[41] = [
             createBaseVNode("div", { class: "nav-icon-box" }, [
               createBaseVNode("svg", {
                 xmlns: "http://www.w3.org/2000/svg",
@@ -39726,13 +40297,13 @@ ${body}` : body,
             class: normalizeClass(["nav-tab-btn nav-compare-btn", { active: activeTab.value === "compare" }]),
             onClick: _cache[12] || (_cache[12] = ($event) => switchTab("compare")),
             title: "Compare"
-          }, [..._cache[40] || (_cache[40] = [
+          }, [..._cache[42] || (_cache[42] = [
             createStaticVNode('<div class="nav-icon-box"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"></path><path d="M4 20L21 3"></path><path d="M21 16v5h-5"></path><path d="M15 15l6 6"></path><path d="M4 4l5 5"></path></svg></div><span>Compare</span>', 2)
           ])], 2)) : createCommentVNode("", true)
         ], 2)) : createCommentVNode("", true),
-        activeTab.value === "deals" && showDeals.value ? (openBlock(), createBlock(_sfc_main$5, { key: 1 })) : createCommentVNode("", true),
-        isBetaStripVisible.value ? (openBlock(), createElementBlock("div", _hoisted_13, [
-          _cache[42] || (_cache[42] = createStaticVNode('<div class="beta-strip-badge"><span class="beta-strip-dot"></span><span class="beta-strip-label">BETA</span></div><p class="beta-strip-text"> Currently in testing. Verified &amp; 100% secure. </p><div class="beta-strip-shield" title="HealthyLine Verified &amp; Encrypted Session"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"></path></svg></div>', 3)),
+        activeTab.value === "deals" && showDeals.value && !hasHoliday2.value ? (openBlock(), createBlock(_sfc_main$6, { key: 1 })) : createCommentVNode("", true),
+        isBetaStripVisible.value ? (openBlock(), createElementBlock("div", _hoisted_13$1, [
+          _cache[44] || (_cache[44] = createStaticVNode('<div class="beta-strip-badge"><span class="beta-strip-dot"></span><span class="beta-strip-label">BETA</span></div><p class="beta-strip-text"> Currently in testing. Verified &amp; 100% secure. </p><div class="beta-strip-shield" title="HealthyLine Verified &amp; Encrypted Session"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"></path></svg></div>', 3)),
           createBaseVNode("button", {
             type: "button",
             class: "beta-strip-close",
@@ -39740,7 +40311,7 @@ ${body}` : body,
             onClick: dismissBetaStrip,
             "aria-label": "Close beta banner",
             title: "Dismiss notification"
-          }, [..._cache[41] || (_cache[41] = [
+          }, [..._cache[43] || (_cache[43] = [
             createBaseVNode("svg", {
               xmlns: "http://www.w3.org/2000/svg",
               width: "12",
@@ -39794,15 +40365,26 @@ ${body}` : body,
                   _cache[15] || (_cache[15] = withKeys(($event) => switchTab("messages"), ["enter"])),
                   _cache[16] || (_cache[16] = withKeys(withModifiers(($event) => switchTab("messages"), ["prevent"]), ["space"]))
                 ]
-              }, [..._cache[43] || (_cache[43] = [
-                createStaticVNode('<div class="spotlight-content is-online"><strong class="spotlight-title"><span class="spotlight-online" aria-hidden="true"><span class="spotlight-online-pulse"></span><span class="spotlight-online-core"></span></span>Ask a question</strong><p class="spotlight-desc">✦ AI Agent and team can help</p></div><svg class="spotlight-arrow" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>', 2)
+              }, [..._cache[45] || (_cache[45] = [
+                createStaticVNode('<div class="spotlight-content is-online"><strong class="spotlight-title"><span class="spotlight-online" aria-hidden="true"><span class="spotlight-online-pulse"></span><span class="spotlight-online-core"></span></span>Ask a question</strong><p class="spotlight-desc">✦ AI Agent and team can help</p></div><span class="spotlight-bubble" aria-hidden="true"><svg class="spotlight-bubble-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path class="spotlight-bubble-shape" fill="currentColor" d="M6.5 3h11A4.5 4.5 0 0 1 22 7.5v5a4.5 4.5 0 0 1-4.5 4.5H9.2l-5.6 4.2A1 1 0 0 1 2 20.4V7.5A4.5 4.5 0 0 1 6.5 3z"></path><rect class="spotlight-bubble-line is-first" fill="#1a3b3d" x="6.5" y="7" width="11" height="2" rx="1"></rect><rect class="spotlight-bubble-line is-second" fill="#1a3b3d" x="6.5" y="11" width="7" height="2" rx="1"></rect></svg></span>', 2)
               ])], 32)) : createCommentVNode("", true),
-              !showOrderAuthCard.value && showDeals.value ? (openBlock(), createBlock(_sfc_main$6, {
+              !showOrderAuthCard.value && hasHoliday2.value ? (openBlock(), createBlock(_sfc_main$8, {
                 key: 2,
-                onShowAll: _cache[17] || (_cache[17] = ($event) => switchTab("deals"))
+                set: "holiday",
+                onShowAll: _cache[17] || (_cache[17] = ($event) => openDeals())
               })) : createCommentVNode("", true),
-              !showOrderAuthCard.value && showStarterTopics.value ? (openBlock(), createElementBlock("div", _hoisted_14, [
-                _cache[45] || (_cache[45] = createBaseVNode("div", { class: "section-label" }, "Recommended Topics", -1)),
+              !showOrderAuthCard.value && showDeals.value ? (openBlock(), createBlock(_sfc_main$8, {
+                key: 3,
+                shaded: hasHoliday2.value,
+                more: !hasHoliday2.value,
+                onShowAll: _cache[18] || (_cache[18] = ($event) => openDeals())
+              }, null, 8, ["shaded", "more"])) : createCommentVNode("", true),
+              !showOrderAuthCard.value && hasHoliday2.value ? (openBlock(), createBlock(_sfc_main$7, {
+                key: 4,
+                onOpen: _cache[19] || (_cache[19] = ($event) => openDeals())
+              })) : createCommentVNode("", true),
+              !showOrderAuthCard.value && showStarterTopics.value ? (openBlock(), createElementBlock("div", _hoisted_14$1, [
+                _cache[47] || (_cache[47] = createBaseVNode("div", { class: "section-label" }, "Recommended Topics", -1)),
                 createBaseVNode("div", _hoisted_15, [
                   (openBlock(), createElementBlock(Fragment, null, renderList(starterSuggestions, (item, idx) => {
                     return createBaseVNode("button", {
@@ -39815,7 +40397,7 @@ ${body}` : body,
                         createBaseVNode("span", _hoisted_19, toDisplayString(item.title), 1)
                       ]),
                       item.desc ? (openBlock(), createElementBlock("p", _hoisted_20, toDisplayString(item.desc), 1)) : createCommentVNode("", true),
-                      _cache[44] || (_cache[44] = createBaseVNode("svg", {
+                      _cache[46] || (_cache[46] = createBaseVNode("svg", {
                         class: "topic-arrow",
                         xmlns: "http://www.w3.org/2000/svg",
                         width: "16",
@@ -39834,13 +40416,13 @@ ${body}` : body,
                 ])
               ])) : createCommentVNode("", true),
               !showOrderAuthCard.value ? (openBlock(), createElementBlock("div", _hoisted_21, [
-                _cache[50] || (_cache[50] = createBaseVNode("div", { class: "section-label" }, "Explore & Services", -1)),
+                _cache[52] || (_cache[52] = createBaseVNode("div", { class: "section-label" }, "Explore & Services", -1)),
                 createBaseVNode("div", _hoisted_22, [
                   showBestSellers.value ? (openBlock(), createElementBlock("button", {
                     key: 0,
                     class: "duo-card",
-                    onClick: _cache[18] || (_cache[18] = ($event) => switchTab("catalog"))
-                  }, [..._cache[46] || (_cache[46] = [
+                    onClick: _cache[20] || (_cache[20] = ($event) => switchTab("catalog"))
+                  }, [..._cache[48] || (_cache[48] = [
                     createBaseVNode("div", { class: "duo-icon-box best-sellers-icon" }, [
                       createBaseVNode("svg", {
                         xmlns: "http://www.w3.org/2000/svg",
@@ -39860,21 +40442,21 @@ ${body}` : body,
                   showCompare.value ? (openBlock(), createElementBlock("button", {
                     key: 1,
                     class: "duo-card",
-                    onClick: _cache[19] || (_cache[19] = ($event) => switchTab("compare"))
-                  }, [..._cache[47] || (_cache[47] = [
+                    onClick: _cache[21] || (_cache[21] = ($event) => switchTab("compare"))
+                  }, [..._cache[49] || (_cache[49] = [
                     createStaticVNode('<div class="duo-icon-box compare-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"></path><path d="M4 20L21 3"></path><path d="M21 16v5h-5"></path><path d="M15 15l6 6"></path><path d="M4 4l5 5"></path></svg></div><div class="duo-info"><strong>Compare</strong><small>Side-by-side</small></div>', 2)
                   ])])) : createCommentVNode("", true),
                   showMyOrders.value ? (openBlock(), createElementBlock("button", {
                     key: 2,
                     class: "duo-card",
-                    onClick: _cache[20] || (_cache[20] = ($event) => showOrderAuthCard.value = true)
-                  }, [..._cache[48] || (_cache[48] = [
+                    onClick: _cache[22] || (_cache[22] = ($event) => showOrderAuthCard.value = true)
+                  }, [..._cache[50] || (_cache[50] = [
                     createStaticVNode('<div class="duo-icon-box order-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg></div><div class="duo-info"><strong>My Orders</strong><small>Track shipments</small></div>', 2)
                   ])])) : createCommentVNode("", true),
                   createBaseVNode("button", {
                     class: "duo-card",
-                    onClick: _cache[21] || (_cache[21] = ($event) => handleSendMessage("I want to partner with HealthyLine"))
-                  }, [..._cache[49] || (_cache[49] = [
+                    onClick: _cache[23] || (_cache[23] = ($event) => handleSendMessage("I want to partner with HealthyLine"))
+                  }, [..._cache[51] || (_cache[51] = [
                     createStaticVNode('<div class="duo-icon-box partner-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div><div class="duo-info"><strong>Partnership</strong><small>Collab inquiries</small></div>', 2)
                   ])])
                 ])
@@ -39886,62 +40468,65 @@ ${body}` : body,
               onCompareSeries: handleOpenCompare
             })
           ])) : activeTab.value === "compare" && showCompare.value ? (openBlock(), createElementBlock("div", _hoisted_24, [
-            createVNode(_sfc_main$j, {
+            createVNode(_sfc_main$o, {
               initialSeriesIdA: compareInitialA.value,
               initialSeriesIdB: compareInitialB.value,
               onAskQuestion: handleSendMessage,
               onSelectCatalogSeries: handleOpenCompare
             }, null, 8, ["initialSeriesIdA", "initialSeriesIdB"])
-          ])) : activeTab.value === "deals" ? (openBlock(), createElementBlock("div", _hoisted_25, [
-            createVNode(_sfc_main$8)
-          ])) : (openBlock(), createElementBlock("div", _hoisted_26, [
+          ])) : activeTab.value === "deals" ? (openBlock(), createElementBlock("div", {
+            key: 3,
+            class: normalizeClass(["tt-chat-deals-view", { "has-feed": hasHoliday2.value }])
+          }, [
+            hasHoliday2.value ? (openBlock(), createBlock(_sfc_main$9, { key: 0 })) : (openBlock(), createBlock(_sfc_main$d, { key: 1 }))
+          ], 2)) : (openBlock(), createElementBlock("div", _hoisted_25, [
             (openBlock(true), createElementBlock(Fragment, null, renderList(unref(messages), (message2) => {
-              return openBlock(), createBlock(_sfc_main$l, {
+              return openBlock(), createBlock(_sfc_main$q, {
                 key: message2.id,
                 message: message2,
-                onOpenCustomerAuth: _cache[22] || (_cache[22] = ($event) => {
+                onOpenCustomerAuth: _cache[24] || (_cache[24] = ($event) => {
                   showOrderAuthCard.value = true;
                   authTriggerSource.value = "rag";
                   scrollToBottom();
                 })
               }, null, 8, ["message"]);
             }), 128)),
-            showOrderAuthCard.value ? (openBlock(), createElementBlock("div", _hoisted_27, [
+            showOrderAuthCard.value ? (openBlock(), createElementBlock("div", _hoisted_26, [
               createVNode(OrderAuthCard, {
                 onSubmit: handleOrderAuthSubmit,
                 onCancel: handleOrderAuthCancel
               })
             ])) : createCommentVNode("", true),
             createCommentVNode("", true),
-            unref(waitingForResponse) ? (openBlock(), createElementBlock("div", _hoisted_35, [..._cache[53] || (_cache[53] = [
+            unref(waitingForResponse) ? (openBlock(), createElementBlock("div", _hoisted_34, [..._cache[55] || (_cache[55] = [
               createBaseVNode("div", { class: "tt-chat-typing-dot" }, null, -1),
               createBaseVNode("div", { class: "tt-chat-typing-dot" }, null, -1),
               createBaseVNode("div", { class: "tt-chat-typing-dot" }, null, -1)
             ])])) : createCommentVNode("", true)
           ]))
         ], 2),
-        activeTab.value === "messages" ? (openBlock(), createElementBlock("div", _hoisted_36, [
-          createBaseVNode("div", _hoisted_37, [
-            showPrivacyForm.value ? (openBlock(), createElementBlock("div", _hoisted_38, [
-              createVNode(_sfc_main$g, {
+        activeTab.value === "messages" ? (openBlock(), createElementBlock("div", _hoisted_35, [
+          createBaseVNode("div", _hoisted_36, [
+            showPrivacyForm.value ? (openBlock(), createElementBlock("div", _hoisted_37, [
+              createVNode(_sfc_main$l, {
                 privacyUrl: (_a2 = currentPrivacyAction.value) == null ? void 0 : _a2.action,
                 onConfirm: handlePrivacyConfirm
               }, null, 8, ["privacyUrl"])
-            ])) : showProvinceForm.value ? (openBlock(), createElementBlock("div", _hoisted_39, [
-              createVNode(_sfc_main$f, { onSelect: handleProvinceSelect })
-            ])) : showDatePicker.value ? (openBlock(), createElementBlock("div", _hoisted_40, [
-              createVNode(_sfc_main$e, {
+            ])) : showProvinceForm.value ? (openBlock(), createElementBlock("div", _hoisted_38, [
+              createVNode(_sfc_main$k, { onSelect: handleProvinceSelect })
+            ])) : showDatePicker.value ? (openBlock(), createElementBlock("div", _hoisted_39, [
+              createVNode(_sfc_main$j, {
                 label: (_b = currentDatePickerAction.value) == null ? void 0 : _b.label,
                 onSelect: handleDateSelect
               }, null, 8, ["label"])
-            ])) : showInputComponent.value ? (openBlock(), createElementBlock("div", _hoisted_41, [
-              createVNode(_sfc_main$d, {
+            ])) : showInputComponent.value ? (openBlock(), createElementBlock("div", _hoisted_40, [
+              createVNode(_sfc_main$i, {
                 inputType: ((_c = currentInputAction.value) == null ? void 0 : _c.type) || "input_type_text",
                 label: (_d = currentInputAction.value) == null ? void 0 : _d.label,
                 onSubmit: handleInputSubmit
               }, null, 8, ["inputType", "label"])
-            ])) : (openBlock(), createElementBlock("div", _hoisted_42, [
-              createVNode(_sfc_main$h, { onSend: handleSendMessage })
+            ])) : (openBlock(), createElementBlock("div", _hoisted_41, [
+              createVNode(_sfc_main$m, { onSend: handleSendMessage })
             ]))
           ])
         ])) : createCommentVNode("", true)
@@ -39953,8 +40538,8 @@ const defaultOpenChatIcon = "data:image/svg+xml,%3c?xml%20version='1.0'%20encodi
 const defaultCloseChatIcon = "data:image/svg+xml,%3c?xml%20version='1.0'%20encoding='UTF-8'?%3e%3csvg%20width='30px'%20height='30px'%20viewBox='0%200%2030%2030'%20version='1.1'%20xmlns='http://www.w3.org/2000/svg'%20xmlns:xlink='http://www.w3.org/1999/xlink'%3e%3ctitle%3ePath%3c/title%3e%3cg%20id='Page-1'%20stroke='none'%20stroke-width='1'%20fill='none'%20fill-rule='evenodd'%3e%3cg%20id='ChatBOT'%20transform='translate(-1544,%20-1019)'%20fill='%23FFFFFF'%20fill-rule='nonzero'%3e%3cg%20id='Group-5-Copy'%20transform='translate(1192,%20680)'%3e%3cpolygon%20id='Path'%20transform='translate(367.0321,%20354)%20rotate(-315)%20translate(-367.0321,%20-354)'%20points='369.051282%20364%20357%20364%20357%20355.987179%20369.051282%20355.987179%20369.051282%20344%20377.064103%20344%20377.064103%20355.987179%20377.064103%20364'%3e%3c/polygon%3e%3c/g%3e%3c/g%3e%3c/g%3e%3c/svg%3e";
 const defaultSendIcon = "data:image/svg+xml,%3c?xml%20version='1.0'%20encoding='UTF-8'?%3e%3csvg%20width='24px'%20height='24px'%20viewBox='0%200%2024%2024'%20version='1.1'%20xmlns='http://www.w3.org/2000/svg'%20xmlns:xlink='http://www.w3.org/1999/xlink'%3e%3ctitle%3einvia%3c/title%3e%3cg%20id='Page-1'%20stroke='none'%20stroke-width='1'%20fill='none'%20fill-rule='evenodd'%3e%3cg%20id='ChatBOT-aperto'%20transform='translate(-1545,%20-946)'%20fill='%23FF0000'%20fill-rule='nonzero'%3e%3cg%20id='Group-5'%20transform='translate(1192,%20425)'%3e%3cpath%20d='M376,521%20C375.904026,521.000658%20375.808647,521.01513%20375.716797,521.042969%20C375.68976,521.050307%20375.663044,521.058778%20375.636719,521.068359%20L353.650391,528.060547%20L353.650391,528.064453%20C353.259759,528.21022%20353.000562,528.583058%20353,529%20C353.000741,529.349225%20353.183611,529.672765%20353.482422,529.853516%20L360.164062,535.154297%20L373.373047,524.626953%20L362.845703,537.835938%20L368.142578,544.513672%20C368.323084,544.815172%20368.648596,545%20369,545%20C369.416943,544.999438%20369.78978,544.740241%20369.935547,544.349609%20L369.939453,544.349609%20L376.9375,522.34375%20C376.944651,522.32378%20376.951164,522.303587%20376.957031,522.283203%20C376.98487,522.191353%20376.999342,522.095974%20377,522%20C377,521.447715%20376.552285,521%20376,521%20Z'%20id='invia'%3e%3c/path%3e%3c/g%3e%3c/g%3e%3c/g%3e%3c/svg%3e";
 const defaultHeaderLogoIcon = "data:image/svg+xml,%3c?xml%20version='1.0'%20standalone='no'?%3e%3c!DOCTYPE%20svg%20PUBLIC%20'-//W3C//DTD%20SVG%2020010904//EN'%20'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'%3e%3csvg%20version='1.0'%20xmlns='http://www.w3.org/2000/svg'%20width='564.000000pt'%20height='551.000000pt'%20viewBox='0%200%20564.000000%20551.000000'%20preserveAspectRatio='xMidYMid%20meet'%3e%3cg%20transform='translate(0.000000,551.000000)%20scale(0.100000,-0.100000)'%20fill='%23000000'%20stroke='none'%3e%3cpath%20d='M650%205026%20c-139%20-39%20-182%20-114%20-128%20-225%2097%20-201%20591%20-463%20990%20-526%20252%20-39%20434%20-4%20474%2092%2047%20112%20-120%20295%20-410%20449%20-305%20162%20-741%20261%20-926%20210z'/%3e%3cpath%20d='M4715%205028%20c-349%20-66%20-633%20-181%20-852%20-345%20-134%20-101%20-203%20-195%20-203%20-279%200%20-40%205%20-51%2033%20-78%2046%20-44%2094%20-57%20223%20-63%20222%20-11%20472%2050%20753%20183%20163%2078%20284%20157%20371%20244%20201%20198%20119%20352%20-185%20349%20-49%20-1%20-112%20-6%20-140%20-11z'/%3e%3cpath%20d='M870%203975%20c-151%20-22%20-260%20-76%20-299%20-146%20-26%20-45%20-26%20-72%20-2%20-124%2051%20-114%20262%20-232%20526%20-294%20146%20-35%20236%20-43%20426%20-39%20166%204%20192%207%20264%2031%20106%2035%20169%2076%20195%20126%2027%2054%2025%2076%20-10%20139%20-46%2080%20-160%20158%20-313%20216%20-241%2091%20-550%20127%20-787%2091z'/%3e%3cpath%20d='M4365%203975%20c-306%20-40%20-588%20-163%20-676%20-294%20-37%20-57%20-40%20-122%20-6%20-172%2029%20-44%20126%20-93%20236%20-120%2075%20-19%20105%20-21%20290%20-17%20176%204%20223%209%20321%2031%20258%2059%20450%20155%20532%20267%2026%2036%2032%2053%2033%2098%200%2053%20-1%2055%20-51%20101%20-113%20104%20-375%20145%20-679%20106z'/%3e%3cpath%20d='M2130%203023%20c-36%20-1%20-182%20-7%20-325%20-13%20-348%20-14%20-678%20-46%20-884%20-85%20-156%20-30%20-253%20-59%20-308%20-93%20-190%20-119%2072%20-232%20677%20-292%20769%20-77%202243%20-79%203030%20-5%20312%2030%20607%2087%20702%20136%2038%2019%2078%2061%2078%2082%200%2071%20-114%20124%20-365%20171%20-393%2074%20-1014%20107%20-1950%20104%20-324%20-1%20-619%20-3%20-655%20-5z'/%3e%3cpath%20d='M1300%202140%20c-162%20-16%20-391%20-79%20-515%20-142%20-91%20-47%20-172%20-114%20-205%20-170%20-16%20-29%20-30%20-63%20-30%20-76%20-1%20-152%20276%20-248%20637%20-221%20143%2011%20161%2013%20289%2044%20194%2047%20341%20116%20435%20203%2072%2067%2098%20124%2080%20181%20-21%2070%20-118%20134%20-255%20166%20-75%2018%20-321%2027%20-436%2015z'/%3e%3cpath%20d='M4009%202140%20c-134%20-13%20-270%20-68%20-323%20-131%20-20%20-24%20-26%20-41%20-26%20-80%200%20-64%2016%20-95%2083%20-156%20120%20-109%20372%20-204%20624%20-234%20116%20-14%20319%20-15%20414%20-1%20162%2024%20287%2093%20310%20173%2072%20239%20-538%20481%20-1082%20429z'/%3e%3cpath%20d='M1610%201254%20c-14%20-2%20-67%20-11%20-119%20-20%20-172%20-28%20-346%20-86%20-537%20-179%20-398%20-196%20-570%20-444%20-372%20-539%2086%20-41%20183%20-51%20315%20-32%20239%2033%20446%2097%20657%20203%20231%20116%20391%20255%20432%20376%2013%2040%2013%2049%201%2080%20-17%2040%20-66%2079%20-122%2096%20-42%2013%20-212%2023%20-255%2015z'/%3e%3cpath%20d='M3835%201251%20c-208%20-45%20-233%20-171%20-69%20-336%20214%20-214%20668%20-404%201049%20-440%20121%20-11%20273%2029%20315%2083%2026%2032%2026%2094%200%20150%20-74%20163%20-422%20379%20-780%20484%20-171%2050%20-422%2079%20-515%2059z'/%3e%3c/g%3e%3c/svg%3e";
-const _hoisted_1$3 = ["src", "alt"];
-const _sfc_main$3 = /* @__PURE__ */ defineComponent({
+const _hoisted_1$4 = ["src", "alt"];
+const _sfc_main$4 = /* @__PURE__ */ defineComponent({
   __name: "IconLoader",
   props: {
     name: {},
@@ -39986,7 +40571,49 @@ const _sfc_main$3 = /* @__PURE__ */ defineComponent({
         src: iconSrc.value,
         alt: altText.value,
         class: normalizeClass(__props.className)
-      }, null, 10, _hoisted_1$3);
+      }, null, 10, _hoisted_1$4);
+    };
+  }
+});
+const _hoisted_1$3 = ["width", "height"];
+const _sfc_main$3 = /* @__PURE__ */ defineComponent({
+  __name: "PercentIcon",
+  props: {
+    size: { default: 16 }
+  },
+  setup(__props) {
+    return (_ctx, _cache) => {
+      return openBlock(), createElementBlock("svg", {
+        class: "tt-percent-icon",
+        xmlns: "http://www.w3.org/2000/svg",
+        width: __props.size,
+        height: __props.size,
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-width": "2",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "aria-hidden": "true",
+        focusable: "false"
+      }, [..._cache[0] || (_cache[0] = [
+        createBaseVNode("line", {
+          x1: "19",
+          y1: "5",
+          x2: "5",
+          y2: "19"
+        }, null, -1),
+        createBaseVNode("circle", {
+          cx: "6.5",
+          cy: "6.5",
+          r: "2.5"
+        }, null, -1),
+        createBaseVNode("circle", {
+          cx: "17.5",
+          cy: "17.5",
+          r: "2.5"
+        }, null, -1)
+      ])], 8, _hoisted_1$3);
     };
   }
 });
@@ -39995,29 +40622,36 @@ const _hoisted_2$1 = { class: "tooltip-badge" };
 const _hoisted_3 = { class: "tooltip-text tooltip-message" };
 const _hoisted_4 = ["aria-label"];
 const _hoisted_5 = {
-  key: 1,
+  key: 3,
+  class: "tooltip-deals-dot"
+};
+const _hoisted_6 = { class: "tooltip-deals-text" };
+const _hoisted_7 = ["aria-label"];
+const _hoisted_8 = {
+  key: 2,
   class: "tooltip-deals-dot",
   "aria-hidden": "true"
 };
-const _hoisted_6 = { class: "tooltip-deals-text" };
-const _hoisted_7 = {
-  key: 1,
+const _hoisted_9 = { class: "tooltip-deals-text" };
+const _hoisted_10 = {
+  key: 2,
   class: "tooltip-text"
 };
-const _hoisted_8 = ["aria-label"];
-const _hoisted_9 = {
+const _hoisted_11 = ["aria-label"];
+const _hoisted_12 = {
   key: 0,
   class: "toggle-unread-badge",
   "aria-hidden": "true"
 };
-const _hoisted_10 = {
+const _hoisted_13 = {
   key: 1,
   class: "toggle-deals-dot",
   "aria-hidden": "true"
 };
-const _hoisted_11 = { class: "icon-box" };
+const _hoisted_14 = { class: "icon-box" };
 const TOOLTIP_CLOSED_KEY = "tt-chat-tooltip-closed";
 const TOOLTIP_REST_MS = 24 * 60 * 60 * 1e3;
+const SALE_TURN_MS = 2600;
 const DEFAULT_DEALS_TOOLTIP_TEXT = "We're here 24/7";
 const _sfc_main$2 = /* @__PURE__ */ defineComponent({
   __name: "ChatToggle",
@@ -40051,18 +40685,15 @@ const _sfc_main$2 = /* @__PURE__ */ defineComponent({
     }
     const dismissal = /* @__PURE__ */ ref(readDismissal());
     let closedOnThisPage = false;
-    const latestDrop = computed(() => {
-      const groups2 = deals.groups.value;
-      return deals.hasDeals.value && groups2.length > 0 ? groups2[0].date : "";
-    });
+    const latestDrop2 = computed(() => deals.latestDrop.value);
     const tooltipDismissed = computed(() => {
       const record = dismissal.value;
       if (!record) return false;
       const age = Date.now() - record.at;
       if (age < 0 || age >= TOOLTIP_REST_MS) return false;
-      return !(latestDrop.value !== "" && latestDrop.value > record.drop);
+      return !(latestDrop2.value !== "" && latestDrop2.value > record.drop);
     });
-    watch(latestDrop, (drop) => {
+    watch(latestDrop2, (drop) => {
       const record = dismissal.value;
       if (!closedOnThisPage || !record || record.drop !== "" || drop === "") return;
       const updated = { at: record.at, drop };
@@ -40079,6 +40710,7 @@ const _sfc_main$2 = /* @__PURE__ */ defineComponent({
     onBeforeUnmount(() => {
       window.removeEventListener("storage", onStorage2);
       window.clearTimeout(stylesTimer2);
+      stopTurns();
     });
     const tooltip = computed(() => {
       var _a2, _b;
@@ -40117,24 +40749,91 @@ const _sfc_main$2 = /* @__PURE__ */ defineComponent({
     const boxesCount = computed(
       () => boxesOnly2.value ? deals.groups.value.reduce((sum, group) => sum + group.deals.length, 0) : 0
     );
-    const dealsTitle = computed(() => {
-      if (!deals.hasDeals.value) return "";
-      const title2 = deals.title.value;
-      return boxesCount.value > 1 ? `${boxesCount.value} ${title2}` : title2;
-    });
     const dealsNote = computed(() => {
       if (!deals.hasDeals.value || boxesOnly2.value) return "";
       const count2 = deals.newTodayCount.value;
       if (count2 > 0) return `${count2} new ${count2 === 1 ? "deal" : "deals"} today`;
       return deals.endLabel.value ? `ends ${deals.endLabel.value}` : "";
     });
-    const dealsLine = computed(() => {
-      if (!dealsTitle.value) return "";
-      return dealsNote.value ? `${dealsTitle.value} · ${dealsNote.value}` : dealsTitle.value;
+    const holidayTitle2 = computed(() => deals.hasHoliday.value ? deals.holidayTitle.value : "");
+    const holidaySaving = computed(() => {
+      const upTo = holidayTitle2.value ? deals.holidayUpTo.value : 0;
+      return upTo > 0 ? `Up to ${upTo}% off` : "";
     });
+    const saleLineList = computed(() => {
+      const lines = [];
+      if (holidayTitle2.value) {
+        const ends = !holidaySaving.value && deals.holidayEndLabel.value ? `ends ${deals.holidayEndLabel.value}` : "";
+        lines.push({ kind: "holiday", title: holidayTitle2.value, note: ends });
+      }
+      if (deals.hasDeals.value) {
+        const title2 = deals.title.value;
+        if (boxesOnly2.value) {
+          const counted = !holidayTitle2.value && boxesCount.value > 1;
+          lines.push({ kind: "boxes", title: counted ? `${boxesCount.value} ${title2}` : title2, note: "" });
+        } else {
+          lines.push({ kind: "deals", title: title2, note: dealsNote.value });
+        }
+      }
+      if (holidaySaving.value) lines.push({ kind: "saving", title: holidaySaving.value, note: "" });
+      return lines;
+    });
+    const singleLine = computed(() => saleLineList.value.length === 1 ? saleLineList.value[0] : null);
+    const saleLines = computed(
+      () => saleLineList.value.map((line) => line.note ? `${line.title} · ${line.note}` : line.title).join(". ")
+    );
+    const hasTurns = computed(() => saleLineList.value.length > 1);
+    const shownLine = /* @__PURE__ */ ref(0);
+    const leftLine = /* @__PURE__ */ ref(-1);
+    const pointerOver = /* @__PURE__ */ ref(false);
+    const pillFocused = /* @__PURE__ */ ref(false);
+    let turnTimer;
+    const turnsOnScreen = computed(
+      () => hasTurns.value && !showPreview.value && !!tooltip.value.show && !props.isOpen
+    );
+    const turnsRunning = computed(() => turnsOnScreen.value && !pointerOver.value && !pillFocused.value);
+    function stopTurns() {
+      window.clearTimeout(turnTimer);
+      turnTimer = void 0;
+    }
+    function armTurn() {
+      stopTurns();
+      if (!turnsRunning.value) return;
+      turnTimer = window.setTimeout(() => {
+        const count2 = saleLineList.value.length;
+        leftLine.value = shownLine.value;
+        shownLine.value = count2 > 1 ? (shownLine.value + 1) % count2 : 0;
+        armTurn();
+      }, SALE_TURN_MS);
+    }
+    function firstLine() {
+      shownLine.value = 0;
+      leftLine.value = -1;
+    }
+    watch(turnsOnScreen, () => {
+      firstLine();
+      pointerOver.value = false;
+      pillFocused.value = false;
+    });
+    watch(
+      () => saleLineList.value.map((line) => line.kind).join(" "),
+      () => {
+        firstLine();
+        armTurn();
+      }
+    );
+    watch(turnsRunning, () => armTurn(), { immediate: true });
+    function lineClass(index) {
+      const shown = shownLine.value === index;
+      return {
+        "is-shown": shown,
+        "is-entering": shown && leftLine.value >= 0,
+        "is-leaving": !shown && leftLine.value === index
+      };
+    }
     const tooltipLine = computed(() => {
       var _a2;
-      if (!dealsLine.value) return tooltip.value.text;
+      if (!saleLines.value) return tooltip.value.text;
       const custom = (_a2 = options.value) == null ? void 0 : _a2.dealsTooltipText;
       return (typeof custom === "string" ? custom : DEFAULT_DEALS_TOOLTIP_TEXT).trim();
     });
@@ -40142,7 +40841,7 @@ const _sfc_main$2 = /* @__PURE__ */ defineComponent({
     const toggleLabel = computed(() => {
       if (props.isOpen) return "Close chat";
       if (unreadCount.value > 0) return `Open chat. ${unreadLabel(unreadCount.value)}`;
-      return showDealsDot.value && dealsLine.value ? `Open chat. ${dealsLine.value}` : "Open chat";
+      return showDealsDot.value && saleLines.value ? `Open chat. ${saleLines.value}` : "Open chat";
     });
     function toggleChat() {
       emit2("toggle");
@@ -40152,7 +40851,7 @@ const _sfc_main$2 = /* @__PURE__ */ defineComponent({
       e.stopPropagation();
       tooltipClosed.value = true;
       closedOnThisPage = true;
-      const record = { at: Date.now(), drop: latestDrop.value };
+      const record = { at: Date.now(), drop: latestDrop2.value };
       dismissal.value = record;
       writeDismissal(record);
     }
@@ -40175,7 +40874,7 @@ const _sfc_main$2 = /* @__PURE__ */ defineComponent({
               onClick: toggleChat
             }, [
               createBaseVNode("div", _hoisted_2$1, [
-                _cache[0] || (_cache[0] = createBaseVNode("span", { class: "pulse-dot" }, null, -1)),
+                _cache[4] || (_cache[4] = createBaseVNode("span", { class: "pulse-dot" }, null, -1)),
                 createBaseVNode("span", null, toDisplayString(previewTitle.value), 1)
               ]),
               createBaseVNode("p", _hoisted_3, toDisplayString(unref(unread).text.value), 1),
@@ -40184,7 +40883,7 @@ const _sfc_main$2 = /* @__PURE__ */ defineComponent({
                 onClick: closePreview2,
                 title: "Close",
                 "aria-label": "Close message preview"
-              }, [..._cache[1] || (_cache[1] = [
+              }, [..._cache[5] || (_cache[5] = [
                 createBaseVNode("svg", {
                   xmlns: "http://www.w3.org/2000/svg",
                   width: "12",
@@ -40212,39 +40911,81 @@ const _sfc_main$2 = /* @__PURE__ */ defineComponent({
               ])])
             ])) : tooltip.value.show && !__props.isOpen ? (openBlock(), createElementBlock("div", {
               key: "tooltip",
-              class: normalizeClass(["tt-chat-tooltip", { "has-deals": !!dealsLine.value }]),
-              onClick: toggleChat
+              class: normalizeClass(["tt-chat-tooltip", { "has-deals": !!saleLines.value }]),
+              onClick: toggleChat,
+              onMouseenter: _cache[2] || (_cache[2] = ($event) => pointerOver.value = true),
+              onMouseleave: _cache[3] || (_cache[3] = ($event) => pointerOver.value = false)
             }, [
-              dealsLine.value ? (openBlock(), createElementBlock("button", {
+              hasTurns.value ? (openBlock(), createElementBlock("button", {
                 key: 0,
                 type: "button",
-                class: normalizeClass(["tooltip-deals", { "is-boxes": boxesOnly2.value }]),
-                "aria-label": dealsLine.value,
+                class: "tooltip-deals is-turning",
+                "aria-label": saleLines.value,
+                onClick: withModifiers(toggleChat, ["stop"]),
+                onFocus: _cache[0] || (_cache[0] = ($event) => pillFocused.value = true),
+                onBlur: _cache[1] || (_cache[1] = ($event) => pillFocused.value = false)
+              }, [
+                (openBlock(true), createElementBlock(Fragment, null, renderList(saleLineList.value, (line, index) => {
+                  return openBlock(), createElementBlock("span", {
+                    key: line.kind,
+                    class: normalizeClass(["tooltip-deals-line", lineClass(index)]),
+                    "aria-hidden": "true"
+                  }, [
+                    line.kind === "holiday" ? (openBlock(), createBlock(_sfc_main$a, {
+                      key: 0,
+                      class: "tooltip-deals-icon",
+                      size: 15
+                    })) : line.kind === "boxes" ? (openBlock(), createBlock(_sfc_main$c, {
+                      key: 1,
+                      class: "tooltip-deals-icon",
+                      size: 15
+                    })) : line.kind === "saving" ? (openBlock(), createBlock(_sfc_main$3, {
+                      key: 2,
+                      class: "tooltip-deals-icon",
+                      size: 15
+                    })) : (openBlock(), createElementBlock("span", _hoisted_5)),
+                    createBaseVNode("span", _hoisted_6, [
+                      createBaseVNode("strong", null, toDisplayString(line.title), 1),
+                      line.note ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [
+                        createTextVNode(" · " + toDisplayString(line.note), 1)
+                      ], 64)) : createCommentVNode("", true)
+                    ])
+                  ], 2);
+                }), 128))
+              ], 40, _hoisted_4)) : singleLine.value ? (openBlock(), createElementBlock("button", {
+                key: 1,
+                type: "button",
+                class: normalizeClass(["tooltip-deals", { "is-holiday": singleLine.value.kind === "holiday", "is-boxes": singleLine.value.kind === "boxes" }]),
+                "aria-label": saleLines.value,
                 onClick: withModifiers(toggleChat, ["stop"])
               }, [
-                boxesOnly2.value ? (openBlock(), createBlock(_sfc_main$7, {
+                singleLine.value.kind === "holiday" ? (openBlock(), createBlock(_sfc_main$a, {
                   key: 0,
                   class: "tooltip-deals-icon",
                   size: 15
-                })) : (openBlock(), createElementBlock("span", _hoisted_5)),
-                createBaseVNode("span", _hoisted_6, [
-                  createBaseVNode("strong", null, toDisplayString(dealsTitle.value), 1),
-                  dealsNote.value ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [
-                    createTextVNode(" · " + toDisplayString(dealsNote.value), 1)
+                })) : singleLine.value.kind === "boxes" ? (openBlock(), createBlock(_sfc_main$c, {
+                  key: 1,
+                  class: "tooltip-deals-icon",
+                  size: 15
+                })) : (openBlock(), createElementBlock("span", _hoisted_8)),
+                createBaseVNode("span", _hoisted_9, [
+                  createBaseVNode("strong", null, toDisplayString(singleLine.value.title), 1),
+                  singleLine.value.note ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [
+                    createTextVNode(" · " + toDisplayString(singleLine.value.note), 1)
                   ], 64)) : createCommentVNode("", true)
                 ])
-              ], 10, _hoisted_4)) : createCommentVNode("", true),
-              _cache[3] || (_cache[3] = createBaseVNode("div", { class: "tooltip-badge" }, [
+              ], 10, _hoisted_7)) : createCommentVNode("", true),
+              _cache[7] || (_cache[7] = createBaseVNode("div", { class: "tooltip-badge" }, [
                 createBaseVNode("span", { class: "pulse-dot" }),
                 createBaseVNode("span", null, "Online")
               ], -1)),
-              tooltipLine.value ? (openBlock(), createElementBlock("p", _hoisted_7, toDisplayString(tooltipLine.value), 1)) : createCommentVNode("", true),
+              tooltipLine.value ? (openBlock(), createElementBlock("p", _hoisted_10, toDisplayString(tooltipLine.value), 1)) : createCommentVNode("", true),
               createBaseVNode("button", {
                 class: "tooltip-close",
                 onClick: closeTooltip,
                 title: "Close",
                 "aria-label": "Close tooltip"
-              }, [..._cache[2] || (_cache[2] = [
+              }, [..._cache[6] || (_cache[6] = [
                 createBaseVNode("svg", {
                   xmlns: "http://www.w3.org/2000/svg",
                   width: "12",
@@ -40270,7 +41011,7 @@ const _sfc_main$2 = /* @__PURE__ */ defineComponent({
                   })
                 ], -1)
               ])])
-            ], 2)) : createCommentVNode("", true)
+            ], 34)) : createCommentVNode("", true)
           ]),
           _: 1
         }),
@@ -40279,15 +41020,15 @@ const _sfc_main$2 = /* @__PURE__ */ defineComponent({
           onClick: toggleChat,
           "aria-label": toggleLabel.value
         }, [
-          _cache[4] || (_cache[4] = createBaseVNode("span", { class: "toggle-glow" }, null, -1)),
-          unreadCount.value > 0 ? (openBlock(), createElementBlock("span", _hoisted_9, toDisplayString(unreadBadge.value), 1)) : showDealsDot.value ? (openBlock(), createElementBlock("span", _hoisted_10)) : createCommentVNode("", true),
-          createBaseVNode("div", _hoisted_11, [
-            createVNode(_sfc_main$3, {
+          _cache[8] || (_cache[8] = createBaseVNode("span", { class: "toggle-glow" }, null, -1)),
+          unreadCount.value > 0 ? (openBlock(), createElementBlock("span", _hoisted_12, toDisplayString(unreadBadge.value), 1)) : showDealsDot.value ? (openBlock(), createElementBlock("span", _hoisted_13)) : createCommentVNode("", true),
+          createBaseVNode("div", _hoisted_14, [
+            createVNode(_sfc_main$4, {
               name: iconName.value,
               className: "tt-chat-toggle-icon"
             }, null, 8, ["name"])
           ])
-        ], 10, _hoisted_8)
+        ], 10, _hoisted_11)
       ]);
     };
   }
@@ -40320,7 +41061,7 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
         createVNode(Transition, { name: "tt-chat-window-transition" }, {
           default: withCtx(() => [
             isOpen.value ? (openBlock(), createElementBlock("div", _hoisted_2, [
-              createVNode(_sfc_main$4, {
+              createVNode(_sfc_main$5, {
                 "start-on-messages": openOnMessages.value,
                 onClose: toggleChat
               }, null, 8, ["start-on-messages"])
@@ -40347,7 +41088,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
     });
     return (_ctx, _cache) => {
       return openBlock(), createElementBlock("div", _hoisted_1, [
-        mode.value === "fullscreen" ? (openBlock(), createBlock(_sfc_main$4, { key: 0 })) : (openBlock(), createBlock(_sfc_main$1, { key: 1 }))
+        mode.value === "fullscreen" ? (openBlock(), createBlock(_sfc_main$5, { key: 0 })) : (openBlock(), createBlock(_sfc_main$1, { key: 1 }))
       ]);
     };
   }
@@ -40428,18 +41169,18 @@ if (typeof window !== "undefined") {
   };
 }
 export {
-  _sfc_main$4 as Chat,
-  _sfc_main$h as ChatInput,
-  _sfc_main$l as ChatMessage,
+  _sfc_main$5 as Chat,
+  _sfc_main$m as ChatInput,
+  _sfc_main$q as ChatMessage,
   _sfc_main$2 as ChatToggle,
   _sfc_main$1 as ChatWindow,
-  _sfc_main$g as ConfirmPrivacy,
-  _sfc_main$e as Datepicker,
-  _sfc_main$3 as IconLoader,
+  _sfc_main$l as ConfirmPrivacy,
+  _sfc_main$j as Datepicker,
+  _sfc_main$4 as IconLoader,
   ProductCatalog,
-  _sfc_main$f as SelectProvince,
-  _sfc_main$j as SeriesComparison,
-  _sfc_main$d as SpecialInput,
+  _sfc_main$k as SelectProvince,
+  _sfc_main$o as SeriesComparison,
+  _sfc_main$i as SpecialInput,
   createChat,
   ensureWidgetCssLoaded,
   setDealsPreviewDate

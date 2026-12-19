@@ -305,8 +305,8 @@
       color: #64748b;
     }
   </style>
-  <script type="module" crossorigin src="/assets/index-DiEREwe8.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-BS33mz8E.css">
+  <script type="module" crossorigin src="/assets/index-BliG5RZy.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-Ckv7ol1v.css">
 </head>
 <body>
   <!-- Top Trust & Beta Announcement Bar -->
@@ -371,13 +371,13 @@
     
     <details class="test-card" data-card="deals">
       <summary>
-        <h2>🎁 Боксы и вкладка Deals: <span class="badge">Special Boxes</span></h2>
+        <h2>🎁 Боксы и вкладка Deals: <span class="badge">Gift Boxes</span></h2>
         <span class="card-note" id="dealsShortStatus"></span>
       </summary>
       <div class="test-card-body">
       <p style="font-size: 14px; color: #475569; margin: 6px 0; line-height: 1.5;">
         <strong>Акции из Google-таблицы отключены</strong> (с версии 1.3.2): виджет таблицу не читает, запросов к Google не делает
-        и старые акции в браузере посетителя не хранит. Показываются только боксы. Время запуска —
+        и старые акции в браузере посетителя не хранит. Показываются только встроенные предложения: Holiday Deals и боксы. Время запуска —
         <span id="dealsLaunchInfo">9:00 по Нью-Йорку</span>.
       </p>
       <p style="font-size: 13px; color: #475569; margin: 6px 0; line-height: 1.6;">
@@ -385,10 +385,17 @@
         <code>dealsSheetId: 'ID таблицы'</code>. Правила таблицы (колонки, даты) описаны в README, раздел «Deals Tab».
       </p>
       <p style="font-size: 13px; color: #475569; margin: 6px 0; line-height: 1.6;">
-        <strong>Боксы (декабрь)</strong> встроены в сам виджет: шесть боксов появляются
-        4 декабря в 9:00 по Нью-Йорку и показываются по 31 декабря в том же блоке под названием
-        <code>Special Boxes</code> (вкладка <code>Boxes</code>, значок подарка). Порядок задан вручную: Silver, White, Green, Red, Orange, Gold.
-        У каждого бокса свой цвет, а внутри его рамки — список «What’s included». Во вкладке боксы идут один за другим, под каждым списком стоит кнопка <code>View Box</code>. Пока открыта другая вкладка, вкладка <code>Boxes</code> выделена цветом. Названия, ссылки, цвета и состав боксов — в файле <code>src/data/boxes.ts</code>.
+        <strong>Holiday Deals (с версии 1.3.4)</strong> встроены в сам виджет: девять предложений со страницы
+        <code>healthyline.com/pages/holiday-gift-boxes</code> показываются с 18 по 31 декабря. На главной стоят два блока:
+        <code>Holiday Deals</code> (зелёный) и <code>Gift Boxes</code> (красный, на светло-серой полосе), под ними одна кнопка
+        <code>View all Holiday Deals</code>. Во вкладке <code>Deals</code> все предложения идут одной лентой, по два в ряд:
+        сначала Holiday Deals, затем Gift Boxes. Названия, картинки, ссылки и цены — в файле <code>src/data/holidayDeals.ts</code>.
+      </p>
+      <p style="font-size: 13px; color: #475569; margin: 6px 0; line-height: 1.6;">
+        <strong>Боксы (декабрь)</strong> встроены в сам виджет: шесть боксов показываются с 4 по 31 декабря под названием
+        <code>Gift Boxes</code>. Порядок задан вручную: Silver, White, Green, Red, Orange, Gold. До 18 декабря (выберите такой день ниже)
+        боксы показываются одни: вкладка называется <code>Boxes</code>, в ней боксы идут один за другим, у каждого свой цвет и список
+        «What’s included». Названия, ссылки, цвета и состав боксов — в файле <code>src/data/boxes.ts</code>.
       </p>
       <p style="font-size: 14px; color: #475569; margin: 6px 0; line-height: 1.5;">
         Здесь можно посмотреть, как виджет будет выглядеть в любой день:

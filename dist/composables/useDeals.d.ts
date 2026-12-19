@@ -31,7 +31,23 @@ export declare const DEALS_PREVIEW_PARAM = "hl_deals_date";
  * of v1.3.2 as well.
  */
 export declare const DEALS_STYLES_MARK = "5";
+/**
+ * The cards of the offers (OfferCard.vue: the holiday deals, and the boxes on
+ * Home) have a mark of their own (`--tt-chat-offer-styles` in `src/style.scss`):
+ * they are used only when the loaded stylesheet draws them. Next to the
+ * stylesheet of an earlier version the widget shows the boxes on their earlier
+ * cards and no holiday deals; the mark of the Deals styles above stays as it
+ * is, so an earlier `widget.js` keeps showing the boxes next to this stylesheet.
+ */
+export declare const OFFER_STYLES_MARK = "1";
 export type DealsStatus = 'idle' | 'loading' | 'ready' | 'error';
+/**
+ * The two sets of the block: `'holiday'` = the holiday deals, `'main'` =
+ * everything else (the boxes and the deals of a sheet).
+ */
+export type DealsSet = 'holiday' | 'main';
+/** How the feed of the tab puts its cards: two in a row (default), or one under another (option `dealsLayout`). */
+export type OffersLayout = 'list' | 'grid';
 /**
  * Reloads the sheet. Without `force` the call is skipped when the data was
  * requested a few seconds ago.
@@ -44,7 +60,14 @@ export declare function refreshDeals(force?: boolean): Promise<void>;
  * asked (other site, no network, error page) the built-in copy stays.
  */
 export declare function refreshBoxes(force?: boolean): Promise<void>;
-/** Everything the block shows: the sheet and, on the store, the boxes. */
+/**
+ * On the store itself: re-reads the prices of every holiday deal from its
+ * product page, so the widget follows what is changed there. A deal whose page
+ * is gone (404) is no longer shown. When the store cannot be asked (other
+ * site, no network, error page) the built-in prices stay.
+ */
+export declare function refreshHoliday(force?: boolean): Promise<void>;
+/** Everything the block shows: the sheet and, on the store, the boxes and the holiday deals. */
 declare function refreshAll(force?: boolean): Promise<void>;
 /**
  * True once the loaded stylesheet carries the mark of this script's styles.
@@ -92,6 +115,16 @@ export interface DealsSnapshot {
     /** Name of the boxes and label of their tab. */
     boxesTitle: string;
     boxesTabLabel: string;
+    /** Built-in holiday deals that are switched on (0 when `showHolidayDeals` is false). */
+    holiday: number;
+    /** Holiday deals that are shown at `clock`. */
+    liveHoliday: number;
+    /** First and last day of the holiday deals (ISO) and their name. */
+    holidayStart: string;
+    holidayEnd: string;
+    holidayTitle: string;
+    /** Label of the tab at `clock`. */
+    tabLabel: string;
     /** Sheet deals launched in the latest daily drop (the boxes are not counted). */
     newToday: number;
     endLabel: string;
@@ -130,5 +163,20 @@ export declare function useDeals(): {
     isPreview: import('vue').ComputedRef<boolean>;
     markSeen: typeof markSeen;
     refresh: typeof refreshAll;
+    /** The holiday deals that are on screen, in the order of the store page. */
+    holidayDeals: import('vue').ComputedRef<Deal[]>;
+    hasHoliday: import('vue').ComputedRef<boolean>;
+    holidayTitle: import('vue').ComputedRef<string>;
+    holidayEndLabel: import('vue').ComputedRef<string>;
+    /** The largest saving among them, in percent (0 = none). */
+    holidayUpTo: import('vue').ComputedRef<number>;
+    /** Something of the block is live: the holiday deals, the boxes or the deals of a sheet. */
+    hasAny: import('vue').ComputedRef<boolean>;
+    /** How the feed of the tab puts its cards: `'grid'` or `'list'` (option `dealsLayout`). */
+    offersLayout: import('vue').ComputedRef<OffersLayout>;
+    /** Launch day of the newest thing the launcher announces; '' while nothing is live. */
+    latestDrop: import('vue').ComputedRef<string>;
+    /** The loaded stylesheet draws the cards of the offers (OfferCard.vue). */
+    offerCards: import('vue').Ref<boolean, boolean>;
 };
 export {};

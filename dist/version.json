@@ -1,7 +1,7 @@
 {
   "name": "HealthyLine AI Chat Widget",
   "version": "1.3.4",
-  "builtAt": "2026-12-19T22:43:38.332Z",
+  "builtAt": "2026-12-19T23:13:17.143Z",
   "endpoints": {
     "stableJs": "https://chat.healthyline.com/widget.js",
     "stableCss": "https://chat.healthyline.com/widget.css",
